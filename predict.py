@@ -3,9 +3,11 @@
 Выход: v3.json (для страницы), snapshots.json (дописывается, старые записи не меняются)."""
 import json, math, datetime as dt, sys, os
 import numpy as np
-from model import load, fit, lambdas, outcome, total_dist, ptsmodel, TEAMS
+from model import load, fit, lambdas, outcome, total_dist, TEAMS
+import exp2
+P31 = json.load(open("params31.json"))
 
-MODEL_VERSION = "v3.0"
+MODEL_VERSION = "v3.1"
 P = json.load(open("params.json"))
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 games = load()
@@ -15,7 +17,14 @@ mk_games = {(g["a"], g["h"]): g for g in mkt.get("games", [])}
 
 asof = dt.date.fromisoformat(up["date"])
 train = [g for g in games if g["date"] < asof]
-m = fit(train, asof, P["half_life"], P["alpha"], use_rest=False)
+# v3.1: модель учится на текущем сезоне + прошлый сезон с малым весом (априорное знание)
+prevg = [g for g in exp2.G if g["season"] == 2025]
+for _g in train: _g["season"] = 2026
+train31 = train + prevg
+m = (exp2.fit(train31, exp2.weights(train31, asof, P31["hl"], P31["c"], P31["hl_prev"]), P31["alpha"]), False)
+_pp, _pg, _ = exp2.pts_pct(prevg)
+PRIOR = {t: 0.5 + P31["shrink"] * (_pp[t] / (2 * _pg[t]) - 0.5) for t in TEAMS}
+REP = json.load(open("exp2_report.json"))
 mr = fit(train, asof, P["half_life"], P["alpha"], use_rest=True)
 ties = [g for g in train if g["t"] in ("O", "S")]
 q = (sum(g["gh"] > g["ga"] for g in ties) + 10) / (len(ties) + 20)
@@ -89,11 +98,14 @@ for u in up["games"]:
     td = total_dist(o["M"])
     lhr, lar = lambdas(mr, g)
     pr = outcome(lhr, lar, P["draw_k"], q)["ph"]
-    p_old = ptsmodel(train, g)
+    p_old = exp2.ptsmodel(train, g, PRIOR)
+    ens = P31["w"] * o["ph"] + (1 - P31["w"]) * p_old
+    conf = max(ens, 1 - ens)
+    tier = "high" if conf >= P31["th_high"] else ("mid" if conf >= P31["th_mid"] else "low")
     mk = mk_games.get((u["a"], u["h"]), {})
     pro, con = pros_cons(g, ch, ca, o["ph"])
     row = dict(id=u["id"], a=u["a"], h=u["h"], start=u["start"],
-               v3=dict(ph=round(o["ph"], 4), p60=[round(x, 4) for x in o["p60"]], lh=round(lh, 3), la=round(la, 3),
+               v3=dict(ph=round(ens, 4), ph_pois=round(o["ph"], 4), tier=tier, p60=[round(x, 4) for x in o["p60"]], lh=round(lh, 3), la=round(la, 3),
                        etot=round(float((np.arange(len(td)) * td).sum()), 2),
                        over={str(l): round(float(td[int(l) + 1:].sum()), 4) for l in (4.5, 5.5, 6.5, 7.5)},
                        scores=final_scores(o["M"])),
@@ -106,20 +118,21 @@ for u in up["games"]:
     if not any(s["gameId"] == u["id"] and s["model"] == MODEL_VERSION for s in snaps):
         snaps.append(dict(gameId=u["id"], date=up["date"], a=u["a"], h=u["h"], model=MODEL_VERSION,
                           asOfUtc=NOW.isoformat().replace("+00:00", "Z"), trainGames=len(train), trainThrough=str(max(x["date"] for x in train)),
-                          ph=row["v3"]["ph"], p60=row["v3"]["p60"], lh=row["v3"]["lh"], la=row["v3"]["la"],
+                          ph=row["v3"]["ph"], ph_pois=row["v3"]["ph_pois"], tier=row["v3"]["tier"], p60=row["v3"]["p60"], lh=row["v3"]["lh"], la=row["v3"]["la"],
                           over55=row["v3"]["over"]["5.5"], over65=row["v3"]["over"]["6.5"],
                           shadow_rest_ph=row["shadow_rest"], old_pts_ph=row["old_pts"], old_model_ph=row["old_model_ph"],
                           market_ph=row["market"]["mk"], goalies=dict(a=(row["lineup"]["ga"] or {}).get("st"), h=(row["lineup"]["gh"] or {}).get("st"))))
 
 res = {g["id"]: dict(sa=g["ga"], sh=g["gh"], t=g["t"]) for g in games}
 v3 = dict(model=MODEL_VERSION, asOfUtc=NOW.isoformat().replace("+00:00", "Z"), date=up["date"],
-          trainGames=len(train), trainThrough=str(max(x["date"] for x in train)), params=P, q_home_ot=round(q, 3),
+          trainGames=len(train), trainThrough=str(max(x["date"] for x in train)), params=dict(P, **P31), q_home_ot=round(q, 3),
           ratings=dict(mu=float(m[0].intercept_), home=float(m[0].coef_[0]),
                        att={t: round(float(m[0].coef_[1 + i]), 4) for i, t in enumerate(TEAMS)},
                        dfn={t: round(float(m[0].coef_[1 + len(TEAMS) + i]), 4) for i, t in enumerate(TEAMS)}),
           ctx_all={t: context(t, "", "h") for t in TEAMS}, ctx_away={t: context(t, "", "a")["venue"] for t in TEAMS},
-          games=out, results=res, backtest=json.load(open("test_report.json")))
+          games=out, results=res, backtest=json.load(open("test_report.json")),
+          v31=dict(conf=REP["conf"], metrics=REP["metrics"], th_high=P31["th_high"], th_mid=P31["th_mid"]))
 json.dump(v3, open("v3.json", "w"), ensure_ascii=False, separators=(",", ":"))
 json.dump(snaps, open("snapshots.json", "w"), ensure_ascii=False, indent=0)
 print("ok", len(out), "games; snapshots", len(snaps))
-for r in out: print(r["a"], "@", r["h"], "v3 home %.3f" % r["v3"]["ph"], "60m", r["v3"]["p60"], "old", r["old_pts"], "shadow", r["shadow_rest"], "mkt", r["market"]["mk"], r["pro"], r["con"])
+for r in out: print(r["a"], "@", r["h"], "v3.1 home %.3f %s" % (r["v3"]["ph"], r["v3"]["tier"]), "60m", r["v3"]["p60"], "old", r["old_pts"], "shadow", r["shadow_rest"], "mkt", r["market"]["mk"], r["pro"], r["con"])
