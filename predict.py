@@ -118,7 +118,7 @@ for u in up["games"]:
     if not any(s["gameId"] == u["id"] and s["model"] == MODEL_VERSION for s in snaps):
         snaps.append(dict(gameId=u["id"], date=up["date"], a=u["a"], h=u["h"], model=MODEL_VERSION,
                           asOfUtc=NOW.isoformat().replace("+00:00", "Z"), trainGames=len(train), trainThrough=str(max(x["date"] for x in train)),
-                          ph=row["v3"]["ph"], ph_pois=row["v3"]["ph_pois"], tier=row["v3"]["tier"], p60=row["v3"]["p60"], lh=row["v3"]["lh"], la=row["v3"]["la"],
+                          fs=[row["v3"]["scores"][0]["a"], row["v3"]["scores"][0]["h"]], ph=row["v3"]["ph"], ph_pois=row["v3"]["ph_pois"], tier=row["v3"]["tier"], p60=row["v3"]["p60"], lh=row["v3"]["lh"], la=row["v3"]["la"],
                           over55=row["v3"]["over"]["5.5"], over65=row["v3"]["over"]["6.5"],
                           shadow_rest_ph=row["shadow_rest"], old_pts_ph=row["old_pts"], old_model_ph=row["old_model_ph"],
                           market_ph=row["market"]["mk"], goalies=dict(a=(row["lineup"]["ga"] or {}).get("st"), h=(row["lineup"]["gh"] or {}).get("st"))))

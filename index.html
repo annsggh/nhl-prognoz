@@ -46,7 +46,7 @@ section[data-tab]{display:none}section[data-tab].on{display:block}
 </style>
 <header class="band" style="padding-bottom:16px">
  <div class="wrap"><h1>Прогнозы НХЛ</h1><p id="upd">Загружаю данные…</p></div>
- <nav class="wrap" aria-label="Разделы"><a href="#match">Матчи</a><a href="#lines">Линии (справка)</a><a href="#parlay">Экспресс</a><a href="#diary">Дневник</a><a href="#check">Проверка прогнозов</a></nav>
+ <nav class="wrap" aria-label="Разделы"><a href="#match">Матчи</a><a href="#hist">История</a><a href="#lines">Линии (справка)</a><a href="#parlay">Экспресс</a><a href="#diary">Дневник</a><a href="#check">Проверка прогнозов</a></nav>
 </header>
 
 <style>
@@ -67,6 +67,12 @@ h3{font-size:22px;margin-bottom:8px}
 .conf{border:3px solid var(--ink);padding:14px 16px;margin-bottom:16px}
 .conf h3{margin:0 0 6px}.conf ul{list-style:none;margin:8px 0 0;padding:0}.conf li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.conf li.mute{display:block}.conf li button{grid-column:2;justify-self:start}
 .conf .big{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:26px;min-width:64px}
+.hday{margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--ink);padding-bottom:4px}
+.hday h3{margin:0}.hrow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;margin:6px 0;border-radius:10px;background:var(--line)}
+.hrow.w{background:color-mix(in srgb,var(--good) 18%,transparent)}.hrow.l{background:color-mix(in srgb,var(--red) 16%,transparent)}
+.hrow .ic{font-size:20px;font-weight:700;text-align:center}.hrow.w .ic{color:var(--good)}.hrow.l .ic{color:var(--red)}
+.hrow .sc{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:24px;white-space:nowrap;text-align:right}
+.hf button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .tag.hi{background:var(--red);color:#fff}.tag.md{background:var(--draw)}
 </style>
 <section class="band" data-tab="match" id="t-match"><div class="wrap">
@@ -96,6 +102,15 @@ h3{font-size:22px;margin-bottom:8px}
   <div class="row" style="margin-top:10px"><select id="xA" aria-label="Гости"></select><span>@</span><select id="xH" aria-label="Хозяева"></select></div>
   <div id="xOut" style="margin-top:10px"></div>
  </details>
+</div></section>
+
+<section class="band" data-tab="hist" id="t-hist"><div class="wrap">
+ <h2 style="font-size:clamp(30px,4.5vw,42px)">История прогнозов</h2>
+ <p class="mute" id="hNote"></p>
+ <div class="kpi" id="hKpi"></div>
+ <div class="row hf" id="hF" role="group" aria-label="Фильтр" style="margin:14px 0"><button type="button" data-f="all" aria-pressed="true">Все</button><button type="button" data-f="live" aria-pressed="false">Только живые</button><button type="button" data-f="high" aria-pressed="false">🎯 Уверенные</button><button type="button" data-f="mid" aria-pressed="false">● Хорошие</button><button type="button" data-f="miss" aria-pressed="false">Промахи</button></div>
+ <div id="hList"></div>
+ <button type="button" id="hMore" style="margin-top:12px">Показать ещё дни</button>
 </div></section>
 
 <section class="band" data-tab="lines" id="t-lines"><div class="wrap">
@@ -166,7 +181,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const N=c=>NM[c]?NM[c][0]:c,pct=x=>x==null||isNaN(x)?'нет данных':Math.round(x*100)+'%',f2=x=>(+x).toFixed(2),rub=x=>Math.round(x).toLocaleString('ru-RU')+' ₽';
 const msk=iso=>{const d=new Date(iso);return d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-let V={games:[],results:{},ratings:null},D={games:[],history:[]},SN=[],cur=0;
+let V={games:[],results:{},ratings:null},D={games:[],history:[]},SN=[],RT=[],cur=0;
 let S={legs:[],stake:500,unit:500,bets:[]};const KEY='nhl-prognoz-v1';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=Object.assign({legs:[],stake:500,unit:500,bets:[]},s||{},d&&d.bets?d:{});delete S.bank;delete S.games}
@@ -205,6 +220,22 @@ $('conf').innerHTML=`<h3>🎯 Уверенные прогнозы</h3><p class="
 <ul>${hi.length?hi.map(li).join(''):`<li class="mute">Сегодня уверенных нет. Это нормально: модель не ставит 65%+ просто так.</li>`}</ul>
 ${md.length?`<p class="mute" style="margin:12px 0 0">● Хорошие (${Math.round(T.th_mid*100)}–${Math.round(T.th_high*100)}%)${B?`, в прошлом угадано ${pct(B.acc)} по всем от ${Math.round(T.th_mid*100)}%`:''}:</p><ul>${md.map(li).join('')}</ul>`:''}
 <p class="bk" style="margin:10px 0 0">Даже 70% — это 3 промаха из 10. Экспресс из трёх «уверенных» проходит примерно в трети случаев. Если лучший коэффициент ниже справедливого, ставка в долгую невыгодна, даже когда прогноз верный.</p>`}
+let HF='all',HN=10;
+function tierOf(p){const q=Math.max(p,1-p),T=V.v31||{};return q>=(T.th_high||.65)?'high':q>=(T.th_mid||.6)?'mid':'low'}
+function histRows(){const M={};(RT||[]).forEach(([id,d,a,h,p])=>{M[id]={id,d,a,h,p,tier:tierOf(p),live:false}});
+const L={};SN.forEach(s=>{L[s.gameId]=s});Object.values(L).forEach(s=>{M[s.gameId]={id:s.gameId,d:s.date,a:s.a,h:s.h,p:s.ph,tier:s.tier||tierOf(s.ph),live:true,model:s.model,fs:s.fs,start:(V.games.find(g=>g.id===s.gameId)||{}).start}});
+return Object.values(M).map(x=>{const r=V.results?.[x.id];if(r){x.r=r;x.ok=(x.p>=.5)===(r.sh>r.sa)}return x})}
+function drawHist(){const all=histRows(),F={all:x=>1,live:x=>x.live,high:x=>x.tier==='high',mid:x=>x.tier==='mid',miss:x=>x.r&&!x.ok}[HF],rows=all.filter(F);
+const done=all.filter(x=>x.r),lv=done.filter(x=>x.live),hi=done.filter(x=>x.tier==='high'),sc=a=>a.length?`${a.filter(x=>x.ok).length} из ${a.length} (${pct(a.filter(x=>x.ok).length/a.length)})`:'—';
+$('hNote').textContent='Живые — прогнозы, сохранённые до начала матча (с 22 декабря). Остальное — проверка задним числом: прогноз на каждый день посчитан моделью v3.1 только по матчам, сыгранным до него. Фаворит — тот, кому модель давала больше 50%; итог с учётом ОТ и буллитов.';
+$('hKpi').innerHTML=[[sc(done),'угадано всего'],[sc(hi),'🎯 уверенные'],[sc(lv),'живые прогнозы'],[all.filter(x=>!x.r).length,'ждут результата']].map(([v,l])=>`<div><div class="num" style="font-size:24px">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
+const by={};rows.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));const days=Object.keys(by).sort().reverse();
+const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'});
+$('hList').innerHTML=days.slice(0,HN).map(d=>{const g=by[d],f=g.filter(x=>x.r),k=f.filter(x=>x.ok).length;
+return `<div class="hday"><h3>${esc(fd(d))}</h3><span class="mute">${f.length?`угадано ${k} из ${f.length}`:'матчи ещё не сыграны'}${g.some(x=>x.live)?' · <span class="tag ok">живые</span>':' · проверка задним числом'}</span></div>`+g.sort((a,b)=>a.id.localeCompare(b.id)).map(x=>{const fav=x.p>=.5?x.h:x.a,q=Math.max(x.p,1-x.p),r=x.r;
+const res=r?`<div class="sc">${esc(x.a)} ${r.sa}:${r.sh} ${esc(x.h)}</div><div class="bk" style="text-align:right">${r.t==='O'?'в овертайме':r.t==='S'?'по буллитам':'в основное время'} · победил ${esc(N(r.sh>r.sa?x.h:x.a))}</div>`:`<div class="sc mute">— : —</div><div class="bk" style="text-align:right">${x.start?'начало '+esc(msk(x.start)):'ждём результат'}</div>`;
+return `<div class="hrow ${r?(x.ok?'w':'l'):''}"><div class="ic" aria-label="${r?(x.ok?'сбылось':'не сбылось'):'ожидание'}">${r?(x.ok?'✓':'✗'):'·'}</div><div><b>${esc(N(x.a))} @ ${esc(N(x.h))}</b><div class="bk">прогноз: ${x.tier==='high'?'🎯 ':x.tier==='mid'?'● ':''}${esc(N(fav))} ${pct(q)}${x.fs?` · вероятный счёт ${x.fs[0]}:${x.fs[1]}`:''}</div></div><div>${res}</div></div>`}).join('')}).join('')||'<p class="mute">Нет матчей под этот фильтр.</p>';
+$('hMore').style.display=days.length>HN?'':'none'}
 function drawX(){if(!V.ratings)return;const a=$('xA').value,h=$('xH').value;if(a===h){$('xOut').textContent='Выберите разные команды.';return}const[lh,la]=lam(h,a),o=outcome(lh,la);$('xOut').innerHTML=`<b>${esc(N(h))} дома ${pct(o.ph)}</b> · ${esc(N(a))} ${pct(1-o.ph)} <span class="mute">(с ОТ)</span><br><span class="mute">60 минут: ${pct(o.p60[2])} / ничья ${pct(o.p60[1])} / ${pct(o.p60[0])} · ожидаемые голы ${f2(la)} : ${f2(lh)}</span>`}
 
 function drawLines(){$('lNote').textContent=D.updated?`Линии на ${D.updated}. ${D.note||''}`:'Нет данных о линиях.';
@@ -243,10 +274,12 @@ const csv=toCsv(J);$('dlCsv').href='data:text/csv;charset=utf-8,'+encodeURICompo
 const H=(D.history||[]).filter(r=>r.sh!=null),hit=H.filter(r=>(r.pm>=.5)===(r.sh>r.sa)).length;$('oldNote').textContent=H.length?`Прежняя модель (веса подбирались под линию букмекеров) успела дать ${H.length} прогнозов с итогом: угадано ${hit}. Эта история сохранена без изменений и с новой моделью не смешивается.`:'Нет данных.'}
 function toCsv(J){const cols=['gameId','date','a','h','model','asOfUtc','trainThrough','ph','ph_pois','tier','p60','over55','over65','shadow_rest_ph','old_pts_ph','market_ph','sa','sh','t'];return cols.join(',')+'\n'+J.map(x=>cols.map(c=>{const v=x[c];return v==null?'':Array.isArray(v)?'"'+v.join(';')+'"':String(v).includes(',')?'"'+v+'"':v}).join(',')).join('\n')}
 
-function tab(){const t=location.hash.slice(1)||'match',ok=['match','lines','parlay','diary','check'].includes(t)?t:'match';document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===ok));document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function tab(){const t=location.hash.slice(1)||'match',ok=['match','hist','lines','parlay','diary','check'].includes(t)?t:'match';document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===ok));document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 function placeBet(g,side){const m=mkFor(g),[o,bk]=best(m,side==='a'?0:1);if(!o){toast('Нет линий для этого матча');return}S.bets.unshift({d:today(),n:'П '+N(side==='a'?g.a:g.h)+' ('+g.a+' @ '+g.h+')',o,bk,s:+S.unit||500,r:'p',g:{id:g.id,a:g.a,h:g.h,s:side}});save();drawDiary();toast('Записано: '+N(side==='a'?g.a:g.h)+', '+f2(o))}
 function bind(){
 $('conf').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){cur=+b.dataset.go;drawMatch();$('rink').scrollIntoView({behavior:'smooth',block:'center'})}});
+$('hF').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(!b)return;HF=b.dataset.f;HN=10;$('hF').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));drawHist()});
+$('hMore').addEventListener('click',()=>{HN+=10;drawHist()});
 $('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;drawMatch()}});
 const o=Object.keys(NM).map(c=>`<option value="${c}">${esc(N(c))}</option>`).join('');$('xA').innerHTML=o;$('xH').innerHTML=o;$('xA').value='TOR';$('xH').value='MTL';['xA','xH'].forEach(i=>$(i).addEventListener('input',drawX));
 $('lRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=V.games[+b.dataset.i],s=b.dataset.s;if(s==='ba'||s==='bh'){placeBet(g,s==='ba'?'a':'h');b.textContent='✓ записано';return}const a=s==='a',m=mkFor(g),[od,bk]=best(m,a?0:1);if(!od){toast('Нет линий');return}S.legs.push({n:'П '+N(a?g.a:g.h)+' ('+g.a+' @ '+g.h+', '+bk+')',o:od,p:a?1-g.v3.ph:g.v3.ph,id:g.id,s:a?'a':'h'});save();drawParlay();b.textContent='✓ в экспрессе'});
@@ -265,9 +298,9 @@ addEventListener('hashchange',tab);
 addEventListener('claude:export',e=>e.detail.setRows('#lvRows',journal().map(x=>({'Дата':x.date,'Матч':x.a+' @ '+x.h,'ID':x.gameId,'v3 за хозяев':pct(x.ph),'Рынок':x.market_ph==null?'':pct(x.market_ph),'Счёт':x.yh==null?'':x.sa+':'+x.sh}))));
 }
 async function getJ(u){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}return null}
-async function start(d){load(d);const[v,dd,sn]=await Promise.all([getJ('v3.json'),getJ('data.json'),getJ('snapshots.json')]);if(v)V=v;if(dd)D=dd;if(Array.isArray(sn))SN=sn;
+async function start(d){load(d);const[v,dd,sn,rt]=await Promise.all([getJ('v3.json'),getJ('data.json'),getJ('snapshots.json'),getJ('retro.json')]);if(Array.isArray(rt))RT=rt;if(v)V=v;if(dd)D=dd;if(Array.isArray(sn))SN=sn;
 $('upd').textContent=V.asOfUtc?`Модель ${V.model}: прогноз ${msk(V.asOfUtc)} МСК, данные по ${V.trainThrough} (${V.trainGames} матчей) · линии: ${D.updated||'нет данных'}`:'Нет данных модели';
-bind();tab();drawMatch();drawX();drawLines();drawParlay();drawDiary();drawCheck();window.claude?.hot?.snapshot?.(()=>S)}
+bind();tab();drawMatch();drawX();drawLines();drawParlay();drawDiary();drawCheck();drawHist();window.claude?.hot?.snapshot?.(()=>S)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
