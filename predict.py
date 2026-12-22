@@ -7,7 +7,7 @@ from model import load, fit, lambdas, outcome, total_dist, TEAMS
 import exp2
 P31 = json.load(open("params31.json"))
 
-MODEL_VERSION = "v3.2"
+MODEL_VERSION = "v3.3"
 P = json.load(open("params.json"))
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 games = load()
@@ -25,6 +25,21 @@ m = (exp2.fit(train31, exp2.weights(train31, asof, P31["hl"], P31["c"], P31["hl_
 _pp, _pg, _ = exp2.pts_pct(prevg)
 PRIOR = {t: 0.5 + P31["shrink"] * (_pp[t] / (2 * _pg[t]) - 0.5) for t in TEAMS}
 REP = json.load(open("exp2_report.json"))
+# v3.3: рейтинг по броскам (броски из shots.json: {id: [броски гостей, броски хозяев]})
+from sklearn.linear_model import PoissonRegressor
+SHOTS = json.load(open("shots.json")) if os.path.exists("shots.json") else {}
+def fit_shots(cur, d, hl):
+    rows = [g for g in cur if g["id"] in SHOTS]
+    n = len(rows); X = np.zeros((2 * n, 1 + 2 * len(TEAMS))); y = np.zeros(2 * n); w = np.zeros(2 * n)
+    for i, g in enumerate(rows):
+        sa_, sh = SHOTS[g["id"]]; wt = 0.5 ** ((d - g["date"]).days / hl)
+        for j, (atk, dfn, s_, home) in enumerate(((g["h"], g["a"], sh, 1), (g["a"], g["h"], sa_, 0))):
+            r = 2 * i + j; X[r, 0] = home; X[r, 1 + exp2.TI[atk]] = 1; X[r, 1 + len(TEAMS) + exp2.TI[dfn]] = -1; y[r] = s_; w[r] = wt
+    conv = sum(g["rh"] + g["ra"] for g in rows) / sum(sum(SHOTS[g["id"]]) for g in rows)
+    return PoissonRegressor(alpha=0.03, max_iter=1000).fit(X, y, sample_weight=w), conv, n
+WS = P31.get("w_shots", 0)
+ms, CONV, NSH = fit_shots(train, asof, P31.get("hl_shots", 30)) if WS else (None, None, 0)
+if NSH < 60: ms = None
 mr = fit(train, asof, P["half_life"], P["alpha"], use_rest=True)
 ties = [g for g in train if g["t"] in ("O", "S")]
 q = (sum(g["gh"] > g["ga"] for g in ties) + 10) / (len(ties) + 20)
@@ -94,6 +109,9 @@ for u in up["games"]:
     ch = context(u["h"], u["a"], "h"); ca = context(u["a"], u["h"], "a")
     g["rest_h"] = ch["rest"] or 9; g["rest_a"] = ca["rest"] or 9
     lh, la = lambdas(m, g)
+    if ms is not None:
+        sh_, sa_ = exp2.lam(ms, g)
+        lh = lh ** (1 - WS) * (sh_ * CONV) ** WS; la = la ** (1 - WS) * (sa_ * CONV) ** WS
     o = outcome(lh, la, P["draw_k"], q)
     td = total_dist(o["M"])
     lhr, lar = lambdas(mr, g)

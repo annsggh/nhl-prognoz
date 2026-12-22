@@ -1,7 +1,7 @@
 """Ежедневное обновление журнала матчей для v3.1.
 
 Вход: файл CSV (строки из https://api-web.nhle.com/v1/score/<дата>, по одной на матч):
-  id,gameDate,awayAbbrev,awayScore,homeAbbrev,homeScore,gameState,lastPeriodType,startTimeUTC
+  id,gameDate,awayAbbrev,awayScore,homeAbbrev,homeScore,gameState,lastPeriodType,startTimeUTC[,awaySog,homeSog]
 Матчи в состоянии OFF/FINAL дописываются в games.json (append-only по id, старые не меняются).
 Матчи FUT/PRE с gameDate = --slate попадают в upcoming.json.
 
@@ -15,12 +15,15 @@ ap = argparse.ArgumentParser(); ap.add_argument("csv"); ap.add_argument("--slate
 A = ap.parse_args()
 
 G = json.load(open("games.json"))
+import os
+SH = json.load(open("shots.json")) if os.path.exists("shots.json") else {}
 added, up, skipped = [], [], []
 for row in csv.reader(open(A.csv)):
     row = [x.strip() for x in row]
     if len(row) < 9 or not row[0].isdigit():
         continue
     gid, d, a, sa, h, sh, state, lpt, start = row[:9]
+    sog = row[9:11] if len(row) >= 11 and row[9].isdigit() and row[10].isdigit() else None
     a, h = MAP.get(a, a), MAP.get(h, h)
     if a not in TEAMS or h not in TEAMS or gid[4:6] != "02":
         skipped.append(gid); continue
@@ -31,6 +34,8 @@ for row in csv.reader(open(A.csv)):
         t = {"REG": "R", "OT": "O", "SO": "S"}.get(lpt)
         assert t and sa != sh, ("bad result", row)
         G[gid] = [d, a, sa, h, sh, t]; added.append(gid)
+    if state in ("OFF", "FINAL") and sog and gid not in SH:
+        SH[gid] = [int(sog[0]), int(sog[1])]
     elif d == A.slate and state in ("FUT", "PRE"):
         up.append(dict(id=gid, a=a, h=h, start=start))
     else:
@@ -43,5 +48,6 @@ for gid, (d, a, sa, h, sh, t) in G.items():
         assert (tm, d) not in seen, ("duplicate team-day", tm, d, gid, seen[(tm, d)])
         seen[(tm, d)] = gid
 json.dump(G, open("games.json", "w"), separators=(",", ":"))
+json.dump(SH, open("shots.json", "w"), separators=(",", ":"))
 if not A.keep_upcoming: json.dump(dict(date=A.slate, games=sorted(up, key=lambda x: (x["start"], x["id"]))), open("upcoming.json", "w"), ensure_ascii=False, indent=0)
 print(f"added {len(added)} results {added}; games.json now {len(G)}; upcoming {len(up)} for {A.slate}; skipped {skipped}")
