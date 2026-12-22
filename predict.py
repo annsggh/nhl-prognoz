@@ -7,7 +7,7 @@ from model import load, fit, lambdas, outcome, total_dist, TEAMS
 import exp2
 P31 = json.load(open("params31.json"))
 
-MODEL_VERSION = "v3.1"
+MODEL_VERSION = "v3.2"
 P = json.load(open("params.json"))
 NOW = dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 games = load()
@@ -100,12 +100,16 @@ for u in up["games"]:
     pr = outcome(lhr, lar, P["draw_k"], q)["ph"]
     p_old = exp2.ptsmodel(train, g, PRIOR)
     ens = P31["w"] * o["ph"] + (1 - P31["w"]) * p_old
+    # v3.2: усталость — гости играют второй день подряд, а хозяева отдыхали (подобрано на 2025/26, проверено на 2026/27)
+    b2b_adj = P31.get("b2b_away", 0) if (ca["b2b"] and not ch["b2b"]) else 0.0
+    if b2b_adj:
+        ens = 1 / (1 + math.exp(-(math.log(ens / (1 - ens)) + b2b_adj)))
     conf = max(ens, 1 - ens)
     tier = "high" if conf >= P31["th_high"] else ("mid" if conf >= P31["th_mid"] else "low")
     mk = mk_games.get((u["a"], u["h"]), {})
     pro, con = pros_cons(g, ch, ca, o["ph"])
     row = dict(id=u["id"], a=u["a"], h=u["h"], start=u["start"],
-               v3=dict(ph=round(ens, 4), ph_pois=round(o["ph"], 4), tier=tier, p60=[round(x, 4) for x in o["p60"]], lh=round(lh, 3), la=round(la, 3),
+               v3=dict(ph=round(ens, 4), ph_pois=round(o["ph"], 4), tier=tier, b2b=bool(b2b_adj), p60=[round(x, 4) for x in o["p60"]], lh=round(lh, 3), la=round(la, 3),
                        etot=round(float((np.arange(len(td)) * td).sum()), 2),
                        over={str(l): round(float(td[int(l) + 1:].sum()), 4) for l in (4.5, 5.5, 6.5, 7.5)},
                        scores=final_scores(o["M"])),
