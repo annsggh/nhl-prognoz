@@ -11,7 +11,7 @@ import json, sys, csv, argparse, datetime as dt
 
 MAP = {"TBL": "TB", "NJD": "NJ", "SJS": "SJ", "LAK": "LA"}
 TEAMS = set("ANA BOS BUF CAR CBJ CGY CHI COL DAL DET EDM FLA LA MIN MTL NJ NSH NYI NYR OTT PHI PIT SEA SJ STL TB TOR UTA VAN VGK WPG WSH".split())
-ap = argparse.ArgumentParser(); ap.add_argument("csv"); ap.add_argument("--slate", required=True)
+ap = argparse.ArgumentParser(); ap.add_argument("csv"); ap.add_argument("--slate", required=True); ap.add_argument("--keep-upcoming", action="store_true")
 A = ap.parse_args()
 
 G = json.load(open("games.json"))
@@ -43,5 +43,5 @@ for gid, (d, a, sa, h, sh, t) in G.items():
         assert (tm, d) not in seen, ("duplicate team-day", tm, d, gid, seen[(tm, d)])
         seen[(tm, d)] = gid
 json.dump(G, open("games.json", "w"), separators=(",", ":"))
-json.dump(dict(date=A.slate, games=sorted(up, key=lambda x: (x["start"], x["id"]))), open("upcoming.json", "w"), ensure_ascii=False, indent=0)
+if not A.keep_upcoming: json.dump(dict(date=A.slate, games=sorted(up, key=lambda x: (x["start"], x["id"]))), open("upcoming.json", "w"), ensure_ascii=False, indent=0)
 print(f"added {len(added)} results {added}; games.json now {len(G)}; upcoming {len(up)} for {A.slate}; skipped {skipped}")
