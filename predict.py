@@ -143,8 +143,15 @@ for u in up["games"]:
                           fs=[row["v3"]["scores"][0]["a"], row["v3"]["scores"][0]["h"]], ph=row["v3"]["ph"], ph_pois=row["v3"]["ph_pois"], tier=row["v3"]["tier"], p60=row["v3"]["p60"], lh=row["v3"]["lh"], la=row["v3"]["la"],
                           over55=row["v3"]["over"]["5.5"], over65=row["v3"]["over"]["6.5"],
                           shadow_rest_ph=row["shadow_rest"], old_pts_ph=row["old_pts"], old_model_ph=row["old_model_ph"],
-                          market_ph=row["market"]["mk"], goalies=dict(a=(row["lineup"]["ga"] or {}).get("st"), h=(row["lineup"]["gh"] or {}).get("st"))))
+                          market_ph=row["market"]["mk"], oa=row["market"]["oa"], oh=row["market"]["oh"], goalies=dict(a=(row["lineup"]["ga"] or {}).get("st"), h=(row["lineup"]["gh"] or {}).get("st"))))
 
+# справочный лог рынка на момент первого прогноза (не участвует в расчёте): лучшие коэффициенты и вероятность рынка
+OL = json.load(open("odds_log.json")) if os.path.exists("odds_log.json") else {}
+for r in out:
+    mk_ = r["market"]
+    if r["id"] not in OL and mk_.get("oa") and mk_.get("oh"):
+        OL[r["id"]] = dict(oa=mk_["oa"], oh=mk_["oh"], mk=mk_.get("mk"), at=NOW.isoformat().replace("+00:00", "Z"))
+json.dump(OL, open("odds_log.json", "w"), separators=(",", ":"))
 res = {g["id"]: dict(sa=g["ga"], sh=g["gh"], t=g["t"]) for g in games}
 v3 = dict(model=MODEL_VERSION, asOfUtc=NOW.isoformat().replace("+00:00", "Z"), date=up["date"],
           trainGames=len(train), trainThrough=str(max(x["date"] for x in train)), params=dict(P, **P31), q_home_ot=round(q, 3),

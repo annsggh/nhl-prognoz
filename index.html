@@ -42,11 +42,11 @@ header p{margin:4px 0 0;font-size:14px;opacity:.8}
 nav{display:flex;gap:6px;flex-wrap:wrap;padding-top:14px}
 nav a{color:var(--bg);text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;font-size:15px;opacity:.75;min-height:44px;display:inline-flex;align-items:center}
 nav a[aria-current=page]{background:var(--red);color:#fff;opacity:1}
-section[data-tab]{display:none}section[data-tab].on{display:block}
+section[data-tab]{display:none}#t-parlay,#t-diary{display:none!important}section[data-tab].on{display:block}
 </style>
 <header class="band" style="padding-bottom:16px">
  <div class="wrap"><h1>Прогнозы НХЛ</h1><p id="upd">Загружаю данные…</p></div>
- <nav class="wrap" aria-label="Разделы"><a href="#match">Матчи</a><a href="#hist">История</a><a href="#lines">Линии (справка)</a><a href="#parlay">Экспресс</a><a href="#diary">Дневник</a><a href="#check">Проверка прогнозов</a></nav>
+ <nav class="wrap" aria-label="Разделы"><a href="#match">Матчи</a><a href="#hist">История</a><a href="#lines">Линии (справка)</a><a href="#check">Проверка прогнозов</a></nav>
 </header>
 
 <style>
@@ -117,7 +117,7 @@ h3{font-size:22px;margin-bottom:8px}
 <section class="band" data-tab="lines" id="t-lines"><div class="wrap">
  <h2 style="font-size:clamp(30px,4.5vw,42px)">Линии букмекеров — справка</h2>
  <p class="mute" id="lNote"></p>
- <div class="scroll"><table class="stack"><thead><tr><th>Матч</th><th>Лучший на гостей</th><th>Лучший на хозяев</th><th>Рынок без маржи</th><th>Модель v3</th><th>Расхождение</th><th></th></tr></thead><tbody id="lRows"></tbody></table></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Матч</th><th>Лучший на гостей</th><th>Лучший на хозяев</th><th>Рынок без маржи</th><th>Модель v3</th><th>Расхождение</th></tr></thead><tbody id="lRows"></tbody></table></div>
  <p class="mute">Расхождение — разница вероятностей модели и рынка за хозяев. Большое расхождение не значит, что рынок ошибается: чаще модель чего-то не знает (состав, вратарь).</p>
 </div></section>
 
@@ -168,6 +168,12 @@ h3{font-size:22px;margin-bottom:8px}
  <div class="kpi" id="lvKpi"></div>
  <div class="scroll"><table id="lvCmp"></table></div>
  <div class="row" style="margin:14px 0"><button id="expCsv">Скопировать CSV</button><button id="expJson">Скопировать JSON</button><a id="dlCsv" download="nhl-prognoz-journal.csv" class="mute">скачать CSV</a><span class="mute" id="expMsg"></span></div>
+ <h3 style="margin-top:22px">Модель против букмекеров (живые матчи)</h3>
+ <p class="mute" id="mvNote"></p>
+ <div class="kpi" id="mvKpi"></div>
+ <div class="scroll"><table id="mvT"></table></div>
+ <div class="scroll" style="margin-top:12px"><table class="stack" id="mvRows"></table></div>
+ <h3 style="margin-top:22px">Все прогнозы журнала</h3>
  <div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Матч</th><th>v3 за хозяев</th><th>Рынок</th><th>Счёт</th><th>Итог v3</th></tr></thead><tbody id="lvRows"></tbody></table></div>
  <h3 style="margin-top:22px">Прежняя модель (до 22 декабря)</h3>
  <p class="mute" id="oldNote"></p>
@@ -182,7 +188,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const N=c=>NM[c]?NM[c][0]:c,pct=x=>x==null||isNaN(x)?'нет данных':Math.round(x*100)+'%',f2=x=>(+x).toFixed(2),rub=x=>Math.round(x).toLocaleString('ru-RU')+' ₽';
 const msk=iso=>{const d=new Date(iso);return d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-let V={games:[],results:{},ratings:null},D={games:[],history:[]},SN=[],RT=[],cur=0;
+let V={games:[],results:{},ratings:null},D={games:[],history:[]},SN=[],RT=[],OL={},cur=0;
 let S={legs:[],stake:500,unit:500,bets:[]};const KEY='nhl-prognoz-v1';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function load(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=Object.assign({legs:[],stake:500,unit:500,bets:[]},s||{},d&&d.bets?d:{});delete S.bank;delete S.games}
@@ -247,7 +253,7 @@ function drawX(){if(!V.ratings)return;const a=$('xA').value,h=$('xH').value;if(a
 
 function drawLines(){$('lNote').textContent=D.updated?`Линии на ${D.updated}. ${D.note||''}`:'Нет данных о линиях.';
 $('lRows').innerHTML=V.games.map((g,i)=>{const m=mkFor(g);if(!m)return `<tr><td>${esc(N(g.a))} @ ${esc(N(g.h))}</td><td colspan="6" class="mute">нет линий</td></tr>`;const[oa,ba]=best(m,0),[oh,bh]=best(m,1),d=g.v3.ph-m.mk;
-return `<tr><td><b>${esc(N(g.a))}</b> @ <b>${esc(N(g.h))}</b><div class="bk">${msk(g.start)} МСК · ${Object.keys(m.odds||{}).length} контор</div></td><td>${f2(oa)}<div class="bk">${esc(ba)}</div></td><td>${f2(oh)}<div class="bk">${esc(bh)}</div></td><td>${pct(1-m.mk)} / ${pct(m.mk)}</td><td>${pct(1-g.v3.ph)} / ${pct(g.v3.ph)}</td><td>${(d>0?'+':'')+Math.round(d*100)} п.п.</td><td><div class="row" style="gap:6px"><button class="del" data-i="${i}" data-s="ba">Поставил на ${esc(g.a)}</button><button class="del" data-i="${i}" data-s="bh">Поставил на ${esc(g.h)}</button><button class="del" data-i="${i}" data-s="a">+ ${esc(g.a)} в экспресс</button><button class="del" data-i="${i}" data-s="h">+ ${esc(g.h)} в экспресс</button></div></td></tr>`}).join('')||'<tr><td colspan="7" class="mute">Нет матчей.</td></tr>'}
+return `<tr><td><b>${esc(N(g.a))}</b> @ <b>${esc(N(g.h))}</b><div class="bk">${msk(g.start)} МСК · ${Object.keys(m.odds||{}).length} контор</div></td><td>${f2(oa)}<div class="bk">${esc(ba)}</div></td><td>${f2(oh)}<div class="bk">${esc(bh)}</div></td><td>${pct(1-m.mk)} / ${pct(m.mk)}</td><td>${pct(1-g.v3.ph)} / ${pct(g.v3.ph)}</td><td>${(d>0?'+':'')+Math.round(d*100)} п.п.</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">Нет матчей.</td></tr>'}
 
 function drawParlay(){const L=S.legs;$('xStake').value=S.stake;$('xEmpty').style.display=L.length?'none':'block';
 $('xLegs').innerHTML=L.map((l,i)=>`<div class="leg"><b>${esc(l.n)}</b><span>коэф. ${f2(l.o)} · шанс ${pct(l.p)}</span><button class="del" data-x="${i}">Убрать</button></div>`).join('');
@@ -277,11 +283,21 @@ $('lvKpi').innerHTML=[[J.length,'прогнозов в журнале'],[done.le
 const same=done.filter(x=>x.market_ph!=null&&x.old_pts_ph!=null&&x.shadow_rest_ph!=null);
 $('lvCmp').innerHTML=`<thead><tr><th>На одних и тех же ${same.length} матчах</th><th>Угадано</th><th>Brier ↓</th><th>Log loss ↓</th></tr></thead><tbody>${[['v3','ph'],['v3 + отдых (эксперимент)','shadow_rest_ph'],['Простая модель очков','old_pts_ph'],['Рынок (справка)','market_ph']].map(([n,k])=>{const x=mets(same,k);return `<tr><td>${n}</td><td>${x?pct(x.acc):'—'}</td><td>${x?x.br.toFixed(3):'—'}</td><td>${x?x.ll.toFixed(3):'—'}</td></tr>`}).join('')}</tbody>`;
 $('lvRows').innerHTML=J.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(N(x.a))} @ ${esc(N(x.h))}<div class="bk">${x.tier==='high'?'🎯 ':''}${esc(x.gameId)} · ${esc(x.model)} · ${esc(msk(x.asOfUtc))}</div></td><td>${pct(x.ph)}</td><td>${x.market_ph==null?'—':pct(x.market_ph)}</td><td>${x.yh==null?'—':x.sa+':'+x.sh+(x.t==='O'?' ОТ':x.t==='S'?' Б':'')}</td><td>${x.yh==null?'<span class="mute">ждём</span>':((x.ph>=.5)===(x.yh===1)?'<span class="ok">✓</span>':'<span class="no">✗</span>')}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Журнал пуст.</td></tr>';
+const lsq={};J.forEach(x=>{lsq[x.gameId]=x});const LQ=Object.values(lsq).map(x=>Object.assign({},OL[x.gameId]||{},x,x.market_ph!=null?{mk:x.market_ph}:{}));
+const mq=LQ.filter(x=>x.yh!=null&&x.mk!=null),dsq=mq.filter(x=>(x.ph>=.5)!==(x.mk>=.5)),bg=mq.filter(x=>Math.abs(x.ph-x.mk)>=.05);
+const hq=(a,k)=>a.filter(x=>(x[k]>=.5)===(x.yh===1)).length,frq=(a,k)=>a.length?`${hq(a,k)} из ${a.length} (${pct(hq(a,k)/a.length)})`:'—';
+const roq=a=>{let n=0,s=0;a.forEach(x=>{if(!x.oa||!x.oh)return;const h=x.ph>=.5,o=h?x.oh:x.oa;n++;s+=((h?x.yh===1:x.yh===0)?o-1:-1)});return n?`${s>=0?'+':''}${s.toFixed(2)} ед. на ${n} ставках (${s>=0?'+':''}${Math.round(s/n*100)}%)`:'—'};
+const vl=mq.filter(x=>x.oa&&x.oh&&Math.max(x.ph*x.oh,(1-x.ph)*x.oa)>1.03),vrq=(()=>{let n=0,s=0;vl.forEach(x=>{const eh=x.ph*x.oh,ea=(1-x.ph)*x.oa,h=eh>=ea;n++;s+=((h?x.yh===1:x.yh===0)?(h?x.oh:x.oa)-1:-1)});return n?`${s>=0?'+':''}${s.toFixed(2)} ед. на ${n} (${s>=0?'+':''}${Math.round(s/n*100)}%)`:'—'})();
+$('mvNote').textContent=mq.length?`Сравнение на ${mq.length} живых матчах: прогноз модели и вероятность рынка без маржи зафиксированы до начала. «Виртуально» — условная ставка 1 ед. по лучшему коэффициенту, ничего не ставилось. На малом числе матчей это шум: выводы — после 150–200 матчей.`:'Пока нет сыгранных живых матчей с линиями — таблица заполнится сама после первой ночи.';
+$('mvKpi').innerHTML=[[frq(mq,'ph'),'угадала модель'],[frq(mq,'mk'),'угадал рынок'],[frq(dsq,'ph'),'спорные: права модель'],[roq(mq),'виртуально: всегда фаворит модели']].map(([v,l])=>`<div><div class="num" style="font-size:20px">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
+const mbq=a=>{const r=mets(a,'ph'),k=mets(a,'mk');return[r,k]};const[m1,k1]=mbq(mq),[m2,k2]=mbq(bg);
+$('mvT').innerHTML=`<thead><tr><th></th><th>Матчей</th><th>Модель: угадано / Brier</th><th>Рынок: угадано / Brier</th></tr></thead><tbody>${[['Все живые матчи',mq,m1,k1],['Расхождение 5%+',bg,m2,k2],['Разные фавориты',dsq,...mbq(dsq)]].map(([n,a,m,k])=>`<tr><td>${n}</td><td>${a.length}</td><td>${m?pct(m.acc)+' / '+m.br.toFixed(3):'—'}</td><td>${k?pct(k.acc)+' / '+k.br.toFixed(3):'—'}</td></tr>`).join('')}<tr><td>Виртуально: ставка, где модель видит перевес 3%+</td><td>${vl.length}</td><td colspan="2">${vrq}</td></tr></tbody>`;
+$('mvRows').innerHTML=dsq.length?`<thead><tr><th>Спорный матч</th><th>Модель</th><th>Рынок</th><th>Счёт</th><th>Кто прав</th></tr></thead><tbody>${dsq.slice().reverse().map(x=>`<tr><td>${esc(x.date)} ${esc(N(x.a))} @ ${esc(N(x.h))}</td><td>${esc(N(x.ph>=.5?x.h:x.a))} ${pct(Math.max(x.ph,1-x.ph))}</td><td>${esc(N(x.mk>=.5?x.h:x.a))} ${pct(Math.max(x.mk,1-x.mk))}</td><td>${x.sa}:${x.sh}${x.t==='O'?' ОТ':x.t==='S'?' Б':''}</td><td>${(x.ph>=.5)===(x.yh===1)?'<span class="ok">модель</span>':'<span class="no">рынок</span>'}</td></tr>`).join('')}</tbody>`:'';
 const csv=toCsv(J);$('dlCsv').href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
 const H=(D.history||[]).filter(r=>r.sh!=null),hit=H.filter(r=>(r.pm>=.5)===(r.sh>r.sa)).length;$('oldNote').textContent=H.length?`Прежняя модель (веса подбирались под линию букмекеров) успела дать ${H.length} прогнозов с итогом: угадано ${hit}. Эта история сохранена без изменений и с новой моделью не смешивается.`:'Нет данных.'}
 function toCsv(J){const cols=['gameId','date','a','h','model','asOfUtc','trainThrough','ph','ph_pois','tier','p60','over55','over65','shadow_rest_ph','old_pts_ph','market_ph','sa','sh','t'];return cols.join(',')+'\n'+J.map(x=>cols.map(c=>{const v=x[c];return v==null?'':Array.isArray(v)?'"'+v.join(';')+'"':String(v).includes(',')?'"'+v+'"':v}).join(',')).join('\n')}
 
-function tab(){const t=location.hash.slice(1)||'match',ok=['match','hist','lines','parlay','diary','check'].includes(t)?t:'match';document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===ok));document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function tab(){const t=location.hash.slice(1)||'match',ok=['match','hist','lines','check'].includes(t)?t:'match';document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===ok));document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 function placeBet(g,side){const m=mkFor(g),[o,bk]=best(m,side==='a'?0:1);if(!o){toast('Нет линий для этого матча');return}S.bets.unshift({d:today(),n:'П '+N(side==='a'?g.a:g.h)+' ('+g.a+' @ '+g.h+')',o,bk,s:+S.unit||500,r:'p',g:{id:g.id,a:g.a,h:g.h,s:side}});save();drawDiary();toast('Записано: '+N(side==='a'?g.a:g.h)+', '+f2(o))}
 function bind(){
 $('conf').addEventListener('click',e=>{const b=e.target.closest('button[data-go]');if(b){cur=+b.dataset.go;drawMatch();$('rink').scrollIntoView({behavior:'smooth',block:'center'})}});
@@ -305,7 +321,7 @@ addEventListener('hashchange',tab);
 addEventListener('claude:export',e=>e.detail.setRows('#lvRows',journal().map(x=>({'Дата':x.date,'Матч':x.a+' @ '+x.h,'ID':x.gameId,'v3 за хозяев':pct(x.ph),'Рынок':x.market_ph==null?'':pct(x.market_ph),'Счёт':x.yh==null?'':x.sa+':'+x.sh}))));
 }
 async function getJ(u){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}return null}
-async function start(d){load(d);const[v,dd,sn,rt]=await Promise.all([getJ('v3.json'),getJ('data.json'),getJ('snapshots.json'),getJ('retro.json')]);if(Array.isArray(rt))RT=rt;if(v)V=v;if(dd)D=dd;if(Array.isArray(sn))SN=sn;
+async function start(d){load(d);const[v,dd,sn,rt,ol]=await Promise.all([getJ('v3.json'),getJ('data.json'),getJ('snapshots.json'),getJ('retro.json'),getJ('odds_log.json')]);if(Array.isArray(rt))RT=rt;if(ol&&typeof ol==='object')OL=ol;if(v)V=v;if(dd)D=dd;if(Array.isArray(sn))SN=sn;
 $('upd').textContent=V.asOfUtc?`Модель ${V.model}: прогноз ${msk(V.asOfUtc)} МСК, данные по ${V.trainThrough} (${V.trainGames} матчей) · линии: ${D.updated||'нет данных'}`:'Нет данных модели';
 bind();tab();drawMatch();drawX();drawLines();drawParlay();drawDiary();drawCheck();drawHist();window.claude?.hot?.snapshot?.(()=>S)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
