@@ -135,4 +135,13 @@ v3 = dict(model=MODEL_VERSION, asOfUtc=NOW.isoformat().replace("+00:00", "Z"), d
 json.dump(v3, open("v3.json", "w"), ensure_ascii=False, separators=(",", ":"))
 json.dump(snaps, open("snapshots.json", "w"), ensure_ascii=False, indent=0)
 print("ok", len(out), "games; snapshots", len(snaps))
-for r in out: print(r["a"], "@", r["h"], "v3.1 home %.3f %s" % (r["v3"]["ph"], r["v3"]["tier"]), "60m", r["v3"]["p60"], "old", r["old_pts"], "shadow", r["shadow_rest"], "mkt", r["market"]["mk"], r["pro"], r["con"])
+for r in out:
+    p = r["v3"]["ph"]; fav = r["h"] if p >= .5 else r["a"]
+    print(f'{r["a"]} @ {r["h"]} | старт {r["start"]} | фаворит {fav} {max(p, 1-p):.1%} | уровень {r["v3"]["tier"]} | рынок за хозяев {r["market"]["mk"]}')
+# живой журнал: последняя версия прогноза на каждый матч, у которого уже есть итог
+last = {}
+for s_ in snaps: last[s_["gameId"]] = s_
+done = [(s_, res[s_["gameId"]]) for s_ in last.values() if s_["gameId"] in res]
+def hits(lst): return sum((s_["ph"] >= .5) == (r_["sh"] > r_["sa"]) for s_, r_ in lst)
+hi = [x for x in done if x[0].get("tier") == "high"]; md = [x for x in done if x[0].get("tier") == "mid"]
+print(f"ЖУРНАЛ: всего с итогом {len(done)}, угадано {hits(done)}; уверенные 🎯 {hits(hi)} из {len(hi)}; хорошие ● {hits(md)} из {len(md)}")
