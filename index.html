@@ -4,28 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Прогнозы НХЛ</title>
-<meta name="claude:search" content="Приложение для прогнозов на матчи НХЛ: выбираешь две команды и получаешь вероятность победы, справедливый коэффициент и ориентир по счёту. Есть лучшие коэффициенты по 10 букмекерам, которые обновляются каждый день, сравнение их с моделью, прогноз тотала, размер ставки по Келли и отчёт о точности прогнозов, сборщик экспрессов и дневник ставок с прибылью и ROI. Выглядит как хоккейная площадка со льдом, красной и синими линиями. Калькулятор ставок, бет-трекер, хоккейный прогнозист.">
+<meta name="claude:search" content="Статистические прогнозы на матчи НХЛ: независимая модель голов, вероятности на 60 минут и с учётом овертайма, форма дома и на выезде, календарь, составы и аргументы за и против. Раздел проверки прогнозов показывает точность, ошибку и калибровку модели на прошлых матчах. Линии букмекеров показаны отдельно как справка. Выглядит как хоккейная площадка со льдом, красной и синими линиями.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b131c);--ice:light-dark(#ffffff,#132130);--ink:light-dark(#0c1a2b,#e8eef4);--mute:light-dark(#5b6b7c,#93a4b5);--line:light-dark(#d9e2ea,#22344a);--red:light-dark(#d4202c,#ff4d57);--blue:light-dark(#1f4fd1,#6b93ff);--good:light-dark(#0f7a43,#4cd48c)}
+:root{color-scheme:light dark;--bg:light-dark(#f3f7fa,#0b131c);--ice:light-dark(#ffffff,#132130);--ink:light-dark(#0c1a2b,#e8eef4);--mute:light-dark(#5b6b7c,#93a4b5);--line:light-dark(#d9e2ea,#22344a);--red:light-dark(#d4202c,#ff4d57);--blue:light-dark(#1f4fd1,#6b93ff);--good:light-dark(#0f7a43,#4cd48c);--draw:light-dark(#9aa8b6,#5d6f82)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
 .band{padding-block:clamp(20px,3vw,40px);padding-inline:max(4vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
-button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+button,input,select,textarea{font:inherit;font-size:16px;color:var(--ink)}
 button,select,input{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--ice);padding:0 12px}
 button{cursor:pointer;font-weight:600}
 button.pri{background:var(--red);border-color:var(--red);color:#fff}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%}
-th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 th{font-size:13px;color:var(--mute);font-weight:600}
-.mute{color:var(--mute);font-size:14px}
+.mute{color:var(--mute);font-size:14px}.bk{font-size:13px;color:var(--mute)}
+.panel{background:var(--ice);border:1px solid var(--line);border-radius:16px;padding:16px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
 </style>
@@ -35,337 +37,217 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 
 <style>
 header{background:var(--ink);color:var(--bg)}
-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
 header h1{font-size:clamp(32px,5vw,46px)}
-header p{margin:0;font-size:14px;opacity:.75}
+header p{margin:4px 0 0;font-size:14px;opacity:.8}
 nav{display:flex;gap:6px;flex-wrap:wrap;padding-top:14px}
 nav a{color:var(--bg);text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;font-size:15px;opacity:.75;min-height:44px;display:inline-flex;align-items:center}
 nav a[aria-current=page]{background:var(--red);color:#fff;opacity:1}
+section[data-tab]{display:none}section[data-tab].on{display:block}
 </style>
 <header class="band" style="padding-bottom:16px">
- <div class="wrap">
-  <div><h1>Прогнозы НХЛ</h1><p id="upd">Загружаю данные…</p></div>
- </div>
- <nav class="wrap" aria-label="Разделы">
-  <a href="#match">Прогноз матча</a><a href="#value">Выгодные ставки</a><a href="#parlay">Экспресс</a><a href="#diary">Дневник</a><a href="#report">Отчёт</a>
- </nav>
+ <div class="wrap"><h1>Прогнозы НХЛ</h1><p id="upd">Загружаю данные…</p></div>
+ <nav class="wrap" aria-label="Разделы"><a href="#match">Матчи</a><a href="#lines">Линии (справка)</a><a href="#parlay">Экспресс</a><a href="#diary">Дневник</a><a href="#check">Проверка прогнозов</a></nav>
 </header>
 
 <style>
-section[data-tab]{display:none}section[data-tab].on{display:block}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#toast.on{opacity:1}
-#motd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:16px}
-#motd h2{font-size:clamp(30px,5vw,44px)}#motd .tag{display:inline-block;background:var(--red);color:#fff;font-weight:700;font-size:14px;padding:4px 10px;border-radius:999px;margin-bottom:8px}
-#motd p{margin:6px 0 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px}
+.chips button{flex:none;font-size:15px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .rinkbox{background:var(--ice);border:1px solid var(--line);border-radius:20px;padding:clamp(12px,2vw,24px)}
 #rink{width:100%;height:auto;display:block}
-.pbar{display:flex;height:16px;border-radius:999px;overflow:hidden;margin:14px 0 6px}
-.pbar i{display:block;transition:width .4s}
-.pnum{display:flex;justify-content:space-between;gap:12px}
-.pnum .num{font-size:clamp(40px,8vw,64px)}
-.ctr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:20px}
-.side{background:var(--ice);border:1px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px}
-.side h3{margin:0;font-size:15px;color:var(--mute);font-weight:600}
-label.ck{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
-label.ck input{width:22px;height:22px;min-height:0}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:20px}
-.fact{border-top:3px solid var(--ink);padding-top:8px}
-.fact .num{font-size:34px}
-.wbar{position:relative;height:12px;background:var(--line);border-radius:6px}.wbar i{position:absolute;top:0;height:12px;border-radius:6px}.wbar:after{content:"";position:absolute;left:50%;top:-3px;width:2px;height:18px;background:var(--ink)}
-#why td{font-size:15px}
+.pnum{display:flex;justify-content:space-between;gap:12px}.pnum .num{font-size:clamp(40px,8vw,64px)}
+.bar{display:flex;height:16px;border-radius:999px;overflow:hidden;margin:12px 0 6px}.bar i{display:block}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:16px}
+.facts>div{border-top:3px solid var(--ink);padding-top:8px}.facts .num{font-size:30px}
+h3{font-size:22px;margin-bottom:8px}
+.pc{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:500px){.pc{grid-template-columns:1fr}}
+.pc ul{margin:6px 0 0;padding-left:18px}.pc li{margin:3px 0}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--line)}
+.tag.ok{background:var(--good);color:#fff}
 </style>
 <section class="band" data-tab="match" id="t-match"><div class="wrap">
- <div id="motd"></div>
+ <div class="chips" id="chips" role="group" aria-label="Матчи игрового дня"></div>
  <div class="rinkbox">
-  <svg id="rink" viewBox="0 0 600 260" role="img" aria-label="Площадка с командами матча"></svg>
-  <div class="pbar" aria-hidden="true"><i id="pbA" style="background:var(--blue)"></i><i id="pbH" style="background:var(--red)"></i></div>
+  <div class="row" style="justify-content:space-between"><div><span class="tag" id="mWhen"></span> <span class="bk" id="mId"></span></div><span class="bk" id="mFresh"></span></div>
+  <svg id="rink" viewBox="0 0 600 220" role="img" aria-label="Площадка с командами матча"></svg>
+  <div class="bk" style="margin-top:8px">Итог матча с учётом ОТ и буллитов — модель v3</div>
+  <div class="bar" aria-hidden="true"><i id="bA" style="background:var(--blue)"></i><i id="bH" style="background:var(--red)"></i></div>
   <div class="pnum"><div><div class="num" id="pA" style="color:var(--blue)"></div><div class="mute" id="nA"></div></div><div style="text-align:right"><div class="num" id="pH" style="color:var(--red)"></div><div class="mute" id="nH"></div></div></div>
- </div>
- <div id="mBet" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"></div>
- <div class="ctr">
-  <div class="side"><h3>Гости</h3><select id="mA" aria-label="Команда гостей"></select>
-   <label class="ck"><input type="checkbox" id="mAb"> Второй день подряд</label>
-   <label class="ck"><input type="checkbox" id="mAg"> Запасной вратарь</label>
-</div>
-  <div class="side"><h3>Хозяева</h3><select id="mH" aria-label="Команда хозяев"></select>
-   <label class="ck"><input type="checkbox" id="mHb"> Второй день подряд</label>
-   <label class="ck"><input type="checkbox" id="mHg"> Запасной вратарь</label>
-</div>
+  <div class="bk" style="margin-top:14px">Основное время (60 минут): гости / ничья / хозяева</div>
+  <div class="bar" aria-hidden="true"><i id="b6A" style="background:var(--blue)"></i><i id="b6D" style="background:var(--draw)"></i><i id="b6H" style="background:var(--red)"></i></div>
+  <div class="row mute" style="justify-content:space-between" id="p60"></div>
  </div>
  <div class="facts" id="facts"></div>
- <h3 style="margin:26px 0 8px;font-size:20px" class="num">По периодам</h3>
- <div class="scroll"><table id="per"><thead><tr><th>Период</th><th id="pAh">Гости</th><th id="pHh">Хозяева</th><th style="width:34%">Кто сильнее</th></tr></thead><tbody></tbody></table></div>
- <p class="mute" id="perNote" style="margin:6px 0 0"></p>
- <h3 style="margin:26px 0 8px;font-size:20px" class="num">Из чего складывается прогноз</h3>
- <div class="scroll"><table id="why"><thead><tr><th>Фактор</th><th id="wA">Гости</th><th id="wH">Хозяева</th><th style="width:34%">В чью пользу</th></tr></thead><tbody></tbody></table></div>
- <div id="injs" class="mute" style="margin-top:10px"></div>
- <p class="mute" style="margin-top:18px">Модель сравнивает команды по шести показателям: очки в таблице (сглаженные, чтобы не переоценивать короткие отрезки), разница шайб, доля бросков, сумма процентов большинства и меньшинства, форма за 10 игр и разница шайб в третьем периоде (кто лучше закрывает матчи). Потом добавляет домашний лёд, игру второй день подряд, процент отражённых бросков стартовых вратарей и потери из-за травм. Вес факторов подобран так, чтобы в среднем совпадать с линией букмекеров. Около 23% матчей НХЛ уходят в овертайм: вероятность включает ОТ и буллиты.</p>
+ <div class="grid2">
+  <div class="panel"><h3>Модели и рынок — отдельно</h3><table id="cmp"><tbody></tbody></table><p class="bk" style="margin:8px 0 0">Рынок — вероятность без маржи по линиям 10 контор. Это внешняя справка: модель на ней не обучается и под неё не подгоняется.</p></div>
+  <div class="panel"><h3>Аргументы</h3><div class="pc" id="pc"></div></div>
+ </div>
+ <div class="panel" style="margin-top:16px"><h3>Форма и календарь</h3><div class="scroll"><table id="form"></table></div><div id="h2h" class="mute" style="margin-top:8px"></div></div>
+ <div class="grid2">
+  <div class="panel"><h3>Состав</h3><div id="lineup"></div></div>
+  <div class="panel"><h3>Как считается</h3><p style="margin:0">Пуассоновская модель голов: у каждой команды есть сила атаки и обороны, оценённые по голам основного времени во всех прошлых матчах сезона. Свежие игры весят больше: вес матча уменьшается вдвое каждые <b id="hl"></b> дней. Из ожидаемых голов обеих команд считаются вероятности счёта, исхода за 60 минут и итога с ОТ. Коэффициенты букмекеров в расчёт не входят. Вратари, травмы и усталость показаны как контекст: на прошлых матчах их числовая поправка пока не доказала пользы.</p></div>
+ </div>
+ <details class="panel" style="margin-top:16px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600">Любая пара команд</summary>
+  <div class="row" style="margin-top:10px"><select id="xA" aria-label="Гости"></select><span>@</span><select id="xH" aria-label="Хозяева"></select></div>
+  <div id="xOut" style="margin-top:10px"></div>
+ </details>
 </div></section>
 
-<style>
-.edge{font-weight:700}
-.edge.pos{color:var(--good)}.edge.neg{color:var(--mute)}
-.bk{font-size:13px;color:var(--mute)}tr.det td{background:var(--ice)}.bt{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 16px;font-size:14px}.bt b{font-weight:600}.best{color:var(--good);font-weight:700}
-.addleg{min-height:36px;padding:0 10px;font-size:14px}
-</style>
-<section class="band" data-tab="value" id="t-value"><div class="wrap">
- <h2 style="font-size:clamp(30px,4.5vw,42px)">Лучшие коэффициенты из 10 контор</h2>
- <p class="mute" id="vNote"></p>
- <div class="scroll"><table class="stack"><thead><tr><th>Матч</th><th>Время (МСК)</th><th>Лучший на гостей</th><th>Лучший на хозяев</th><th>Модель</th><th>Рынок</th><th>Перевес</th><th>Тотал модели</th><th></th></tr></thead><tbody id="vRows"></tbody></table></div>
- <p class="mute">«Рынок» — вероятность без маржи по средней линии всех контор. Перевес = вероятность модели × лучший коэффициент − 1, зелёным — выше 3%. Модель простая: большое расхождение чаще значит, что рынок знает больше (травмы, стартовые вратари). Нажмите «Все конторы», чтобы увидеть линию каждой.</p>
+<section class="band" data-tab="lines" id="t-lines"><div class="wrap">
+ <h2 style="font-size:clamp(30px,4.5vw,42px)">Линии букмекеров — справка</h2>
+ <p class="mute" id="lNote"></p>
+ <div class="scroll"><table class="stack"><thead><tr><th>Матч</th><th>Лучший на гостей</th><th>Лучший на хозяев</th><th>Рынок без маржи</th><th>Модель v3</th><th>Расхождение</th><th></th></tr></thead><tbody id="lRows"></tbody></table></div>
+ <p class="mute">Расхождение — разница вероятностей модели и рынка за хозяев. Большое расхождение не значит, что рынок ошибается: чаще модель чего-то не знает (состав, вратарь).</p>
 </div></section>
 
-<style>
-.legs{display:grid;gap:8px;margin:16px 0}
-.leg{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
-.leg b{font-weight:600}
-.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:8px 0 18px}
-.big div{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:14px}
-.big .num{font-size:40px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.row input{width:auto;flex:1 1 140px}
-</style>
+<style>.legs{display:grid;gap:8px;margin:16px 0}.leg{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:8px 0 18px}.big>div{background:var(--ice);border:1px solid var(--line);border-radius:14px;padding:14px}.big .num{font-size:38px}</style>
 <section class="band" data-tab="parlay" id="t-parlay"><div class="wrap">
- <h2 style="font-size:clamp(30px,4.5vw,42px)">Сборщик экспресса</h2>
- <div class="big"><div><div class="num" id="xOdd">—</div><div class="mute">итоговый коэффициент</div></div><div><div class="num" id="xP">—</div><div class="mute">шанс прохода по модели</div></div><div><div class="num" id="xEv">—</div><div class="mute">ожидание на 100 ₽</div></div><div><div class="num" id="xWin">—</div><div class="mute">выплата при проходе</div></div></div>
- <div class="row"><label for="xStake">Ставка, ₽</label><input id="xStake" type="number" min="0" inputmode="decimal" value="500" style="flex:0 1 140px"><button id="xLog" class="pri">Записать в дневник</button><button id="xClr">Очистить</button></div>
- <div class="legs" id="xLegs"></div>
- <p class="mute" id="xEmpty">Добавляйте исходы кнопками «+ в экспресс» на вкладке «Выгодные ставки» или вручную ниже.</p>
- <div class="row"><input id="lN" placeholder="Исход, например «П Юты»" aria-label="Название исхода"><input id="lO" type="number" step="0.01" min="1.01" inputmode="decimal" placeholder="Коэф." aria-label="Коэффициент" style="flex:0 1 110px"><input id="lP" type="number" min="1" max="99" inputmode="decimal" placeholder="Шанс, %" aria-label="Шанс в процентах" style="flex:0 1 110px"><button id="lAdd">Добавить</button></div>
- <p class="mute">Шансы перемножаются. Три исхода по 65% дают вместе только 27%, а маржа букмекера тоже умножается с каждым событием.</p>
+ <h2 style="font-size:clamp(30px,4.5vw,42px)">Экспресс</h2>
+ <div class="big"><div><div class="num" id="xOdd">—</div><div class="mute">итоговый коэффициент</div></div><div><div class="num" id="xP">—</div><div class="mute">шанс прохода по модели v3</div></div><div><div class="num" id="xWin">—</div><div class="mute">выплата при проходе</div></div></div>
+ <div class="row"><label for="xStake">Сумма, ₽</label><input id="xStake" type="number" min="0" inputmode="decimal" value="500" style="flex:0 1 140px"><button id="xLog" class="pri">Записать в дневник</button><button id="xClr">Очистить</button></div>
+ <div class="legs" id="xLegs"></div><p class="mute" id="xEmpty">Добавляйте исходы кнопками «+ в экспресс» на вкладке «Линии (справка)».</p>
+ <p class="mute">Шансы исходов перемножаются: три исхода по 65% дают вместе 27%.</p>
 </div></section>
 
-<style>
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:8px 0 18px}
-.stats>div{border-top:3px solid var(--ink);padding-top:8px}
-.stats .num{font-size:36px}
-.dform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-bottom:16px}
-.dform .wide{grid-column:span 2}
-@media(max-width:500px){.dform .wide{grid-column:auto}}
-.empty{background:var(--ice);border:1px dashed var(--line);border-radius:16px;padding:24px;text-align:center}
-.del{min-height:36px;padding:0 10px;font-size:14px}
-</style>
+<style>.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:8px 0 18px}.stats>div{border-top:3px solid var(--ink);padding-top:8px}.stats .num{font-size:34px}
+.dform{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px;margin-top:10px}
+.empty{background:var(--ice);border:1px dashed var(--line);border-radius:16px;padding:24px;text-align:center}.del{min-height:36px;padding:0 10px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:90vw}#toast.on{opacity:1}</style>
 <section class="band" data-tab="diary" id="t-diary"><div class="wrap">
  <h2 style="font-size:clamp(30px,4.5vw,42px)">Дневник ставок</h2>
  <div class="stats" id="dStats"></div>
- <div class="row" style="margin-bottom:12px"><label for="dUnit">Моя обычная ставка, ₽</label><input id="dUnit" type="number" min="1" inputmode="decimal" style="flex:0 1 140px"><label for="dBank">Банк, ₽</label><input id="dBank" type="number" min="0" inputmode="decimal" placeholder="не задан" style="flex:0 1 140px"></div>
- <p class="mute" style="margin:-4px 0 12px">Если задан банк, для ставок с перевесом кнопка «Поставил» берёт сумму по ¼ Келли (не больше 3% банка) — чем больше перевес, тем больше ставка. Без перевеса — обычная ставка.</p>
- <div class="row" style="margin-bottom:12px"><span class="mute">Ставки записываются кнопками «Поставил» на вкладках «Выгодные ставки» и «Прогноз матча», а результат проставляется сам по итоговому счёту.</span></div>
+ <div class="row" style="margin-bottom:12px"><label for="dUnit">Обычная сумма, ₽</label><input id="dUnit" type="number" min="1" inputmode="decimal" style="flex:0 1 140px"><span class="mute">Кнопки «Поставил» на вкладке «Линии» записывают ставку, результат проставляется по итоговому счёту.</span></div>
+ <details style="margin-bottom:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Добавить вручную</summary>
+  <form class="dform" id="dForm"><input id="dDate" type="date" aria-label="Дата"><input id="dDesc" placeholder="Что поставили" aria-label="Описание" required><input id="dOdd" type="number" step="0.01" min="1.01" inputmode="decimal" placeholder="Коэф." aria-label="Коэффициент" required><input id="dStake" type="number" min="1" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сумма" required><button class="pri" type="submit">Добавить</button></form></details>
  <details style="margin-bottom:12px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Перенести дневник на другое устройство</summary>
- <div class="row" style="margin-top:10px"><button id="dExp" type="button">Скопировать дневник</button><span class="mute" id="dExpMsg">Скопируйте здесь, отправьте себе текст и вставьте на другом устройстве.</span></div>
- <textarea id="dImp" rows="3" style="width:100%;margin-top:10px;font:14px/1.4 monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--ice);color:var(--ink)" placeholder="Вставьте сюда скопированный дневник" aria-label="Текст дневника для вставки"></textarea>
- <div class="row" style="margin-top:8px"><button id="dImpGo" type="button">Добавить ставки из текста</button><span class="mute" id="dImpMsg"></span></div></details>
- <details style="margin-bottom:16px"><summary style="cursor:pointer;min-height:44px;display:flex;align-items:center">Добавить ставку вручную</summary>
- <form class="dform" id="dForm" style="margin-top:10px">
-  <input id="dDate" type="date" aria-label="Дата">
-  <input id="dDesc" class="wide" placeholder="Что поставили" aria-label="Описание ставки" required>
-  <input id="dOdd" type="number" step="0.01" min="1.01" inputmode="decimal" placeholder="Коэф." aria-label="Коэффициент" required>
-  <input id="dStake" type="number" min="1" inputmode="decimal" placeholder="Сумма, ₽" aria-label="Сумма" required>
-  <button class="pri" type="submit">Добавить</button>
- </form></details>
- <div id="dList"></div>
- <p class="mute">Дневник хранится только в этом браузере.</p>
+  <div class="row" style="margin-top:10px"><button id="dExp" type="button">Скопировать дневник</button><span class="mute" id="dExpMsg"></span></div>
+  <textarea id="dImp" rows="3" style="width:100%;margin-top:10px;font:14px/1.4 monospace;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--ice)" placeholder="Вставьте сюда скопированный дневник" aria-label="Текст дневника"></textarea>
+  <div class="row" style="margin-top:8px"><button id="dImpGo" type="button">Добавить ставки из текста</button><span class="mute" id="dImpMsg"></span></div></details>
+ <div id="dList"></div><p class="mute">Дневник хранится только в этом браузере.</p>
 </div></section>
 
-<style>
-.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0 22px}
-.kpi>div{border-top:3px solid var(--ink);padding-top:8px}.kpi .num{font-size:40px}
-.cal{display:grid;gap:10px;margin:10px 0 24px}
-.cal .r{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5.5em;gap:10px;align-items:center;font-size:15px}
-.cal .t{position:relative;height:22px;background:var(--line);border-radius:6px}
-.cal .t i{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:6px}
-.cal .t b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
-.ok{color:var(--good);font-weight:700}.no{color:var(--red);font-weight:700}
-</style>
-<section class="band" data-tab="report" id="t-report"><div class="wrap">
- <h2 style="font-size:clamp(30px,4.5vw,42px)" id="rTitle">Отчёт: угадывает ли модель</h2>
- <p class="mute">Каждый день перед новыми матчами в отчёт записываются вчерашние прогнозы модели и итоговый счёт. Прогноз «угадан», если победила команда, которой модель давала больше 50% (с учётом ОТ и буллитов).</p>
- <div class="kpi" id="rKpi"></div>
- <h3 class="num" style="font-size:22px;margin:0">Какой способ ставить лучше</h3>
- <p class="mute" style="margin:4px 0 8px">Виртуально, по 1 единице на ставку по лучшему коэффициенту из 10 контор.</p>
- <div id="rLeg" style="display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px"></div>
- <svg id="rChart" style="width:100%;height:220px;display:block;margin:8px 0 24px" role="img" aria-label="Накопленная прибыль стратегий"></svg>
- <div id="rTot" style="margin:0 0 24px"></div>
- <h3 class="num" style="font-size:22px;margin:0">Совпадают ли проценты с жизнью</h3>
- <p class="mute" style="margin:4px 0 0">Красная полоса — как часто фаворит модели реально побеждал, чёрная черта — сколько модель обещала. Если они рядом, проценты модели можно брать всерьёз.</p>
- <div class="cal" id="rCal"></div>
- <h3 class="num" style="font-size:22px;margin:0 0 6px">Все прогнозы</h3>
- <div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Матч</th><th>Прогноз модели</th><th>Рынок</th><th>Счёт</th><th>Итог</th></tr></thead><tbody id="rRows"></tbody></table></div>
- <p class="mute" id="rNote"></p>
+<style>.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0 22px}.kpi>div{border-top:3px solid var(--ink);padding-top:8px}.kpi .num{font-size:38px}
+.cal{display:grid;gap:10px;margin:10px 0 24px}.cal .r{display:grid;grid-template-columns:7em minmax(0,1fr) 7.5em;gap:10px;align-items:center;font-size:15px}
+.cal .t{position:relative;height:22px;background:var(--line);border-radius:6px}.cal .t i{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:6px}.cal .t b{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink)}
+.ok{color:var(--good);font-weight:700}.no{color:var(--red);font-weight:700}.best{font-weight:700}</style>
+<section class="band" data-tab="check" id="t-check"><div class="wrap">
+ <h2 style="font-size:clamp(30px,4.5vw,42px)">Проверка прогнозов</h2>
+ <p class="mute">Две проверки: на прошлых матчах (модель ни разу не видела их результат при прогнозе) и живой журнал прогнозов, сделанных до начала игр.</p>
+ <h3 style="margin-top:18px">1. На прошлых матчах</h3>
+ <p class="mute" id="btNote"></p>
+ <div class="scroll"><table id="bt"></table></div>
+ <div id="bt60" class="mute" style="margin-top:8px"></div>
+ <h3 style="margin-top:22px">Совпадают ли проценты с жизнью (v3, прошлые матчи)</h3>
+ <div class="cal" id="btCal"></div>
+ <h3>2. Живой журнал (до начала матчей)</h3>
+ <div class="kpi" id="lvKpi"></div>
+ <div class="scroll"><table id="lvCmp"></table></div>
+ <div class="row" style="margin:14px 0"><button id="expCsv">Скопировать CSV</button><button id="expJson">Скопировать JSON</button><a id="dlCsv" download="nhl-prognoz-journal.csv" class="mute">скачать CSV</a><span class="mute" id="expMsg"></span></div>
+ <div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Матч</th><th>v3 за хозяев</th><th>Рынок</th><th>Счёт</th><th>Итог v3</th></tr></thead><tbody id="lvRows"></tbody></table></div>
+ <h3 style="margin-top:22px">Прежняя модель (до 22 декабря)</h3>
+ <p class="mute" id="oldNote"></p>
 </div></section>
 
+<div id="toast"></div>
 <script>
 {
 const NM={CAR:['Каролина','#c8102e'],NJ:['Нью-Джерси','#ce1126'],NYI:['Айлендерс','#00539b'],NYR:['Рейнджерс','#0038a8'],WSH:['Вашингтон','#c8102e'],PHI:['Филадельфия','#f74902'],CBJ:['Коламбус','#002654'],PIT:['Питтсбург','#b8902b'],OTT:['Оттава','#c52032'],FLA:['Флорида','#c8102e'],TB:['Тампа-Бэй','#002868'],MTL:['Монреаль','#af1e2d'],BUF:['Баффало','#003087'],BOS:['Бостон','#b08d1f'],DET:['Детройт','#ce1126'],TOR:['Торонто','#00205b'],MIN:['Миннесота','#154734'],COL:['Колорадо','#6f263d'],NSH:['Нэшвилл','#c99700'],UTA:['Юта','#3e6ea8'],DAL:['Даллас','#006847'],STL:['Сент-Луис','#002f87'],WPG:['Виннипег','#041e42'],CHI:['Чикаго','#cf0a2c'],EDM:['Эдмонтон','#ff4c00'],VGK:['Вегас','#a58a4c'],SJ:['Сан-Хосе','#006d75'],SEA:['Сиэтл','#3a8ea0'],ANA:['Анахайм','#cf4520'],CGY:['Калгари','#c8102e'],LA:['Лос-Анджелес','#6f7378'],VAN:['Ванкувер','#00843d']};
-const ST0={CAR:[27,5,3,57],NJ:[27,10,0,54],NYI:[17,12,7,41],NYR:[18,16,3,39],WSH:[19,15,0,38],PHI:[15,17,7,37],CBJ:[17,17,1,35],PIT:[15,18,3,33],OTT:[23,10,5,51],FLA:[21,11,5,47],TB:[20,12,4,44],MTL:[18,12,7,43],BUF:[18,13,5,41],BOS:[19,16,1,39],DET:[13,18,5,31],TOR:[12,20,6,30],MIN:[24,7,7,55],COL:[22,9,5,49],NSH:[19,10,7,45],UTA:[20,13,5,45],DAL:[21,12,2,44],STL:[20,14,4,44],WPG:[18,15,5,41],CHI:[13,21,2,28],EDM:[27,8,4,58],VGK:[19,8,9,47],SJ:[18,18,3,39],SEA:[15,13,7,37],ANA:[17,18,3,37],CGY:[14,19,4,32],LA:[14,17,3,31],VAN:[7,29,2,16]};
-let D={updated:'',slate:'',books:[],teams:ST0,games:[],note:''};
-let T=[],TM={};
-function setTeams(st){T=Object.keys(NM).map(id=>{const r=st[id]||ST0[id];return{id,n:NM[id][0],c:NM[id][1],gp:r[0]+r[1]+r[2],rec:r[0]+'-'+r[1]+'-'+r[2],pts:r[3]}});TM=Object.fromEntries(T.map(t=>[t.id,t]))}
-setTeams(ST0);
 const $=i=>document.getElementById(i);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pct=x=>Math.round(x*100)+'%';
-const f2=x=>x.toFixed(2);
-const rub=x=>Math.round(x).toLocaleString('ru-RU')+' ₽';
-const K=20,HOME=0.14,B2B=0.15,BACK=0.2,KR=0.35,GK=4;
-const lg=p=>Math.log(p/(1-p)),sg=x=>1/(1+Math.exp(-x));
-const FAC=[['Очки в таблице (сглаж.)',0.33,v=>pct(sg(v))],['Разница шайб за игру',0.27,v=>(v>0?'+':'')+v.toFixed(2)],['Доля бросков',0.15,v=>pct(v)],['Большинство + меньшинство',0.12,v=>v.toFixed(1)],['Форма: 10 последних игр',0.08,v=>pct(v)],['Третий период: разница за игру',0.06,v=>(v>0?'+':'')+v.toFixed(2)]];
-let Z={},RAW={};
-function comps(id){const t=TM[id],s=D.stats&&D.stats[id];const sr=(t.pts+K)/(2*(t.gp+K));const p3=D.per&&D.per[id]&&D.per[id].p3;const c6=p3?(p3[1]-p3[2])/(p3[0]+10):0;if(!s)return[lg(sr),0,.5,100,.5,c6];const l=s.l10;return[lg(sr),(s.gf-s.ga)/(s.gp+10),s.sf/(s.sf+s.sa),s.pp+s.pk,(2*l[0]+l[2])/20,c6]}
-function rate(){const ids=T.map(t=>t.id);RAW=Object.fromEntries(ids.map(i=>[i,comps(i)]));const n=ids.length;for(let k=0;k<FAC.length;k++){const m=ids.reduce((a,i)=>a+RAW[i][k],0)/n,sd=Math.sqrt(ids.reduce((a,i)=>a+(RAW[i][k]-m)**2,0)/n)||1;ids.forEach(i=>{(Z[i]=Z[i]||[])[k]=(RAW[i][k]-m)/sd})}}
-function goalieOf(id){for(const g of D.games){if(g.h===id&&g.gh)return g.gh;if(g.a===id&&g.ga)return g.ga}return null}
-function parts(h,a,o={}){const P=[];FAC.forEach(([n,w,f],k)=>P.push([n,f(RAW[a][k]),f(RAW[h][k]),KR*w*(Z[h][k]-Z[a][k])]));
-P.push(['Домашний лёд','','✓',HOME]);
-if(o.ab||o.hb)P.push(['Второй день подряд',o.ab?'да':'',o.hb?'да':'',(o.ab?B2B:0)-(o.hb?B2B:0)]);
-const ga=o.ga||goalieOf(a),gh=o.gh||goalieOf(h);if(ga&&gh)P.push(['Стартовый вратарь',ga.n+' '+ga.sv.toFixed(3).slice(1),gh.n+' '+gh.sv.toFixed(3).slice(1),GK*(gh.sv-ga.sv)]);
-if(o.ag||o.hg)P.push(['Запасной вратарь (вручную)',o.ag?'да':'',o.hg?'да':'',(o.ag?BACK:0)-(o.hg?BACK:0)]);
-const ia=(D.inj||{})[a],ih=(D.inj||{})[h];if(ia||ih)P.push(['Травмы',ia?ia.out.length+' вне игры':'—',ih?ih.out.length+' вне игры':'—',(ih?ih.adj:0)-(ia?ia.adj:0)]);
-return P}
-function model(h,a,o={}){return sg(parts(h,a,o).reduce((s,p)=>s+p[3],0))}
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const N=c=>NM[c]?NM[c][0]:c,pct=x=>x==null||isNaN(x)?'нет данных':Math.round(x*100)+'%',f2=x=>(+x).toFixed(2),rub=x=>Math.round(x).toLocaleString('ru-RU')+' ₽';
+const msk=iso=>{const d=new Date(iso);return d.toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})};
 function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
-
-const DEF={match:{h:'TB',a:'STL',hb:false,ab:true,hg:false,ag:false,hf:'',af:''},
-legs:[],stake:500,unit:500,bank:0,bets:[]};
-let S;
-const KEY='nhl-prognoz-v1';
+let V={games:[],results:{},ratings:null},D={games:[],history:[]},SN=[],cur=0;
+let S={legs:[],stake:500,unit:500,bets:[]};const KEY='nhl-prognoz-v1';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-function load(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=Object.assign(structuredClone(DEF),s||{},d&&d.match?d:{});delete S.games}
+function load(d){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}S=Object.assign({legs:[],stake:500,unit:500,bets:[]},s||{},d&&d.bets?d:{});delete S.bank;delete S.games}
+function toast(t){const e=$('toast');e.textContent=t;e.className='on';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2200)}
+function pois(l){const p=[];let t=Math.exp(-l);for(let k=0;k<=12;k++){p.push(t);t*=l/(k+1)}const s=p.reduce((a,b)=>a+b,0);return p.map(x=>x/s)}
+function outcome(lh,la){const k=V.params?.draw_k||1.3,q=V.q_home_ot||.5,P=pois(lh),Q=pois(la);let h=0,d=0,a=0;for(let i=0;i<13;i++)for(let j=0;j<13;j++){let v=P[i]*Q[j]*(i===j?k:1);if(i>j)h+=v;else if(i===j)d+=v;else a+=v}const s=h+d+a;h/=s;d/=s;a/=s;return{p60:[h,d,a],ph:h+d*q}}
+function lam(h,a){const R=V.ratings;return[Math.exp(R.mu+R.home+R.att[h]-R.dfn[a]),Math.exp(R.mu+R.att[a]-R.dfn[h])]}
+function mkFor(g){const m=D.games.find(x=>x.a===g.a&&x.h===g.h);return m||null}
+function best(m,k){let v=0,b='';for(const[bk,o]of Object.entries(m?.odds||{}))if(o&&o[k]>v){v=o[k];b=bk}return[v,b]}
 
-function fillOpts(){const o=T.map(t=>`<option value="${t.id}">${esc(t.n)}</option>`).join('');['mA','mH'].forEach(i=>$(i).innerHTML=o)}
+function rink(A,H,p){$('rink').innerHTML=`<rect x="4" y="4" width="592" height="212" rx="80" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/><line x1="300" y1="4" x2="300" y2="216" stroke="var(--red)" stroke-width="6"/><line x1="215" y1="4" x2="215" y2="216" stroke="var(--blue)" stroke-width="6"/><line x1="385" y1="4" x2="385" y2="216" stroke="var(--blue)" stroke-width="6"/><line x1="44" y1="12" x2="44" y2="208" stroke="var(--red)" stroke-width="2"/><line x1="556" y1="12" x2="556" y2="208" stroke="var(--red)" stroke-width="2"/><circle cx="300" cy="110" r="32" fill="none" stroke="var(--blue)" stroke-width="2"/>${[[110,60],[110,160],[490,60],[490,160]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="26" fill="none" stroke="var(--red)" stroke-width="2"/>`).join('')}<circle cx="135" cy="105" r="${28+36*(1-p)}" fill="${NM[A]?.[1]||'#555'}" opacity=".92"/><circle cx="465" cy="105" r="${28+36*p}" fill="${NM[H]?.[1]||'#555'}" opacity=".92"/><text x="135" y="115" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="30" fill="#fff">${esc(A)}</text><text x="465" y="115" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="30" fill="#fff">${esc(H)}</text>`}
+const recS=r=>r&&r.n?`${r.w}-${r.l}-${r.otl}`:'—',gd=r=>r&&r.n?((r.gf-r.ga>0?'+':'')+(r.gf-r.ga)):'—';
 
-function rink(a,h,p){const A=TM[a],H=TM[h];
-$('rink').innerHTML=`<rect x="4" y="4" width="592" height="252" rx="90" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>
-<line x1="300" y1="4" x2="300" y2="256" stroke="var(--red)" stroke-width="6"/>
-<line x1="215" y1="4" x2="215" y2="256" stroke="var(--blue)" stroke-width="6"/><line x1="385" y1="4" x2="385" y2="256" stroke="var(--blue)" stroke-width="6"/>
-<line x1="48" y1="10" x2="48" y2="250" stroke="var(--red)" stroke-width="2"/><line x1="552" y1="10" x2="552" y2="250" stroke="var(--red)" stroke-width="2"/>
-<circle cx="300" cy="130" r="36" fill="none" stroke="var(--blue)" stroke-width="2"/>
-${[[110,70],[110,190],[490,70],[490,190]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="30" fill="none" stroke="var(--red)" stroke-width="2"/><circle cx="${x}" cy="${y}" r="4" fill="var(--red)"/>`).join('')}
-<path d="M48 112 a20 20 0 0 1 0 36 Z" fill="var(--blue)" opacity=".25"/><path d="M552 112 a-20 20 0 0 0 0 36 Z" fill="var(--blue)" opacity=".25"/>
-<circle cx="150" cy="130" r="${30+40*(1-p)}" fill="${A.c}" opacity=".9"/><circle cx="450" cy="130" r="${30+40*p}" fill="${H.c}" opacity=".9"/>
-<text x="150" y="140" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="30" fill="#fff">${A.id}</text>
-<text x="450" y="140" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="700" font-size="30" fill="#fff">${H.id}</text>
-<text x="150" y="240" text-anchor="middle" font-size="15" fill="var(--mute)">${esc(A.n)} · ${A.rec}</text>
-<text x="450" y="240" text-anchor="middle" font-size="15" fill="var(--mute)">${esc(H.n)} · ${H.rec}</text>`}
+function drawMatch(){const g=V.games[cur];if(!g){$('t-match').querySelector('.wrap').insertAdjacentHTML('afterbegin','');$('chips').innerHTML='<p class="mute">На ближайший игровой день прогнозов пока нет.</p>';return}
+$('chips').innerHTML=V.games.map((x,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===cur}">${esc(x.a)} @ ${esc(x.h)}</button>`).join('');
+const v=g.v3,p=v.ph;rink(g.a,g.h,p);$('mWhen').textContent=msk(g.start)+' МСК';$('mId').textContent='матч '+g.id;
+$('mFresh').textContent='данные по '+(V.trainThrough||'?')+' · '+V.trainGames+' матчей';
+$('bA').style.width=pct(1-p);$('bH').style.width=pct(p);$('pA').textContent=pct(1-p);$('pH').textContent=pct(p);$('nA').textContent=N(g.a)+' (гости)';$('nH').textContent=N(g.h)+' (дома)';
+const[h6,d6,a6]=v.p60;$('b6A').style.width=pct(a6);$('b6D').style.width=pct(d6);$('b6H').style.width=pct(h6);$('p60').innerHTML=`<span>${esc(N(g.a))} ${pct(a6)}</span><span>ничья ${pct(d6)}</span><span>${esc(N(g.h))} ${pct(h6)}</span>`;
+$('facts').innerHTML=[[`${f2(v.la)} : ${f2(v.lh)}`,'ожидаемые голы основного времени (гости : хозяева)'],[v.scores.map(s=>`${s.a}:${s.h}`).join(' · '),'самые вероятные итоговые счета: '+v.scores.map(s=>pct(s.p)).join(', ')],[`${f2(v.etot)}`,'ожидаемый тотал с ОТ'],[`${pct(v.over['5.5'])} / ${pct(v.over['6.5'])}`,'шанс тотала больше 5.5 / больше 6.5']].map(([a,b])=>`<div><div class="num">${esc(a)}</div><div class="mute">${esc(b)}</div></div>`).join('');
+const m=g.market||{};
+$('cmp').tBodies[0].innerHTML=[['Модель v3 (основная)',p,'независимая, голы основного времени'],['v3 + отдых (эксперимент)',g.shadow_rest,'проверяется на будущих матчах'],['Простая модель очков',g.old_pts,'для сравнения'],['Прежняя модель приложения',g.old_model_ph,'подогнана под рынок, снята с использования'],['Рынок (справка)',m.mk,m.books?`без маржи, ${m.books} контор`:'нет данных']].map(([n,x,c],i)=>`<tr><td>${esc(n)}<div class="bk">${esc(c)}</div></td><td class="${i===0?'best':''}">${x==null?'<span class="mute">нет данных</span>':`${esc(N(g.h))} ${pct(x)}`}</td></tr>`).join('');
+const fav=p>=.5?g.h:g.a;$('pc').innerHTML=`<div><b>За ${esc(N(fav))}</b><ul>${(g.pro.length?g.pro:['явных доводов нет']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div><b>Против</b><ul>${(g.con.length?g.con:['явных доводов нет']).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+const ca=g.ctx.a,ch=g.ctx.h,rows=[['Сезон',ca.season,ch.season],['Выезд / дом',ca.venue,ch.venue],['Последние 5',ca.l5,ch.l5],['Последние 10',ca.l10,ch.l10],['Последние 20',ca.l20,ch.l20]];
+$('form').innerHTML=`<thead><tr><th></th><th>${esc(N(g.a))} (гости)</th><th>${esc(N(g.h))} (дома)</th></tr></thead><tbody>${rows.map(([n,a,h])=>`<tr><td>${n}</td><td>${recS(a)} <span class="bk">шайбы ${a.n?a.gf+':'+a.ga:'—'} (${gd(a)})</span></td><td>${recS(h)} <span class="bk">шайбы ${h.n?h.gf+':'+h.ga:'—'} (${gd(h)})</span></td></tr>`).join('')}<tr><td>Серия</td><td>${esc(ca.streak||'—')}</td><td>${esc(ch.streak||'—')}</td></tr><tr><td>Отдых</td><td>${ca.rest==null?'—':ca.rest+' дн.'}${ca.b2b?' · второй день подряд':''}${!ca.b2b&&ca.in4>=3?' · 3-й матч за 4 дня':''}</td><td>${ch.rest==null?'—':ch.rest+' дн.'}${ch.b2b?' · второй день подряд':''}${!ch.b2b&&ch.in4>=3?' · 3-й матч за 4 дня':''}</td></tr></tbody>`;
+$('h2h').textContent=ch.h2h.length?'Очные в сезоне: '+ch.h2h.map(x=>`${x.d.slice(5)} ${x.a} ${x.s} ${x.h}${x.t!=='R'?(x.t==='O'?' ОТ':' Б'):''}`).join(' · '):'Очных встреч в этом сезоне ещё не было.';
+const L=g.lineup||{},I=D.inj||{},gl=(t,x)=>x?`${esc(x.n)} <span class="bk">сейв ${(+x.sv).toFixed(3).slice(1)}</span> <span class="tag ${x.st==='подтв.'?'ok':''}">${x.st==='подтв.'?'подтверждён':x.st==='вероятно'?'вероятно':'не подтверждён'}</span>`:'<span class="mute">нет данных</span>';
+$('lineup').innerHTML=`<p style="margin:0 0 6px"><b>${esc(N(g.a))}:</b> ${gl(g.a,L.ga)}</p><p style="margin:0 0 6px"><b>${esc(N(g.h))}:</b> ${gl(g.h,L.gh)}</p><p class="mute" style="margin:8px 0 0">Травмы: ${[g.a,g.h].map(t=>`${N(t)} — ${I[t]?esc(I[t].out.join(', ')):'нет данных о потерях'}`).join('; ')}.</p><p class="bk" style="margin:6px 0 0">Источник составов: DailyFaceOff и Covers, ${esc(D.updated||'дата неизвестна')}. Вратари меняются до начала матча.</p>`;
+$('hl').textContent=V.params?.half_life||'?'}
 
-function motd(){let b=null,bs=-1e9;D.games.forEach(g=>{if(!TM[g.a]||!TM[g.h])return;const R=t=>Z[t].reduce((s,z,k)=>s+FAC[k][1]*z,0);const p=model(g.h,g.a,g);const sc=(R(g.h)+R(g.a))/2-3*Math.abs(p-.5);if(sc>bs){bs=sc;b=g}});return b}
-function drawMotd(){const g=motd(),m=S.match;if(!g){$('motd').innerHTML='';return}
-const A=TM[g.a],H=TM[g.h],p=model(g.h,g.a,g),[oa,ba]=best(g,0),[oh,bh]=best(g,1),on=m.a===g.a&&m.h===g.h;
-const why=Math.abs(p-.5)<.08?'сильные команды и почти равные шансы':'самые сильные команды вечера';
-$('motd').innerHTML=`<div><span class="tag">Матч дня · ${esc(g.t||'')} МСК</span><h2>${esc(A.n)} — ${esc(H.n)}</h2><p class="mute">${why} · лучшие коэф. ${f2(oa)} (${esc(ba)}) / ${f2(oh)} (${esc(bh)})</p></div>${on?'':'<button id="motdGo" class="pri">Показать матч дня</button>'}`}
-function setMotd(){const g=motd();if(!g)return;Object.assign(S.match,{a:g.a,h:g.h,ab:!!g.ab,hb:!!g.hb,ag:false,hg:false});S.motdFor=D.updated}
-function drawPer(A,H){const P=D.per||{},a=P[A.id],h=P[H.id];if(!a||!h){$('per').tBodies[0].innerHTML='<tr><td colspan="4" class="mute">Нет данных по периодам</td></tr>';$('perNote').textContent='';return}
-$('pAh').textContent=A.n;$('pHh').textContent=H.n;let ta=0,th=0;
-const rows=['p1','p2','p3'].map((k,i)=>{const xa=(a[k][1]/a[k][0]+h[k][2]/h[k][0])/2,xh=(h[k][1]/h[k][0]+a[k][2]/a[k][0])/2;ta+=xa;th+=xh;const d=xh-xa,w=Math.min(50,Math.abs(d)*60);
-return `<tr><td>${i+1}-й</td><td>${xa.toFixed(2)}<div class="bk">забивает ${(a[k][1]/a[k][0]).toFixed(2)}, пропускает ${(a[k][2]/a[k][0]).toFixed(2)}</div></td><td>${xh.toFixed(2)}<div class="bk">забивает ${(h[k][1]/h[k][0]).toFixed(2)}, пропускает ${(h[k][2]/h[k][0]).toFixed(2)}</div></td><td><div class="wbar"><i style="${d>=0?'left:50%':'right:50%'};width:${w}%;background:var(${d>=0?'--red':'--blue'})"></i></div><div class="bk">${Math.abs(d)<0.05?'примерно равны':esc(d>0?H.n:A.n)+' +'+Math.abs(d).toFixed(2)+' гола'}</div></td></tr>`}).join('');
-$('per').tBodies[0].innerHTML=rows+`<tr><td><b>Матч</b></td><td><b>${ta.toFixed(1)}</b></td><td><b>${th.toFixed(1)}</b></td><td class="bk">ожидаемый тотал ≈ ${(ta+th).toFixed(1)}</td></tr>`;
-$('perNote').textContent='Ожидаемые голы в периоде = среднее из «сколько забивает эта команда в этом периоде» и «сколько пропускает соперник в этом периоде», за игру сезона.'}
-function drawMBet(m){const i=D.games.findIndex(g=>g.a===m.a&&g.h===m.h);if(i<0){$('mBet').innerHTML='';return}const g=D.games[i],[oa,ba]=best(g,0),[oh,bh]=best(g,1);
-$('mBet').innerHTML=`<button class="pri" data-i="${i}" data-s="a">Поставил на ${esc(TM[g.a].n)} · ${f2(oa)} ${esc(ba)}</button><button class="pri" data-i="${i}" data-s="h">Поставил на ${esc(TM[g.h].n)} · ${f2(oh)} ${esc(bh)}</button>`}
-function drawMatch(){drawMotd();drawMBet(S.match);const m=S.match;
-['mA','mH'].forEach((i,k)=>$(i).value=k?m.h:m.a);$('mAb').checked=m.ab;$('mHb').checked=m.hb;$('mAg').checked=m.ag;$('mHg').checked=m.hg;
-if(m.a===m.h){$('facts').innerHTML='<p class="mute">Выберите две разные команды.</p>';return}
-const p=model(m.h,m.a,m),A=TM[m.a],H=TM[m.h];rink(m.a,m.h,p);
-$('pbA').style.width=pct(1-p);$('pbH').style.width=pct(p);$('pA').textContent=pct(1-p);$('pH').textContent=pct(p);
-$('nA').textContent=A.n+' (гости)';$('nH').textContent=H.n+' (дома)';
-const hg=3.05+(p-.5)*3.2,ag=6.1-hg;let sh=Math.round(hg),sa=Math.round(ag);if(sh===sa)p>=.5?sh++:sa++;
-const fav=p>=.5?H:A,fp=Math.max(p,1-p);
-$('facts').innerHTML=[[`${sa}:${sh}`,'ориентир по счёту (гости:хозяева)'],[`${ag.toFixed(1)} : ${hg.toFixed(1)}`,'ожидаемые голы'],[f2(1/(1-p))+' / '+f2(1/p),'справедливый коэф. без маржи'],[fav.n,`фаворит, ${pct(fp)}`],...(()=>{const x=xg(m.a,m.h);if(!x)return[];const l=x[0]+x[1]+0.1;return[[`${pct(pOver(l,5.5))} / ${pct(pOver(l,6.5))}`,'шанс тотала больше 5.5 / больше 6.5']]})()].map(([v,l])=>`<div class="fact"><div class="num">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
-$('wA').textContent=A.n;$('wH').textContent=H.n;
-$('why').tBodies[0].innerHTML=parts(m.h,m.a,m).map(([n,va,vh,x])=>{const w=Math.min(50,Math.abs(x)*25*5);return `<tr><td>${esc(n)}</td><td>${esc(va)}</td><td>${esc(vh)}</td><td><div class="wbar"><i style="${x>=0?'left:50%':'right:50%'};width:${w}%;background:var(${x>=0?'--red':'--blue'})"></i></div><div class="bk">${x>=0?esc(H.n):esc(A.n)} ${Math.abs(x)<0.005?'—':'+'+(Math.abs(x)*25).toFixed(1)+' п.п.'}</div></td></tr>`}).join('');
-drawPer(A,H);const I=D.inj||{};$('injs').textContent=[A,H].filter(t=>I[t.id]).map(t=>t.n+': '+I[t.id].out.join(', ')).join(' · ')}
+function drawX(){if(!V.ratings)return;const a=$('xA').value,h=$('xH').value;if(a===h){$('xOut').textContent='Выберите разные команды.';return}const[lh,la]=lam(h,a),o=outcome(lh,la);$('xOut').innerHTML=`<b>${esc(N(h))} дома ${pct(o.ph)}</b> · ${esc(N(a))} ${pct(1-o.ph)} <span class="mute">(с ОТ)</span><br><span class="mute">60 минут: ${pct(o.p60[2])} / ничья ${pct(o.p60[1])} / ${pct(o.p60[0])} · ожидаемые голы ${f2(la)} : ${f2(lh)}</span>`}
 
-let open=-1;
-function xg(a,h){const P=D.per||{},A=P[a],H=P[h];if(!A||!H)return null;let xa=0,xh=0;['p1','p2','p3'].forEach(k=>{xa+=(A[k][1]/A[k][0]+H[k][2]/H[k][0])/2;xh+=(H[k][1]/H[k][0]+A[k][2]/A[k][0])/2});return[xa,xh]}
-function pOver(l,line){let c=0,t=Math.exp(-l);for(let k=0;k<=Math.floor(line);k++){c+=t;t*=l/(k+1)}return 1-c}
-function totInfo(g){const x=xg(g.a,g.h);if(!x)return null;const l=x[0]+x[1]+0.1;const line=g.tot?g.tot.line:(l>=6.2?6.5:5.5);const po=pOver(l,line);return{l,line,po,o:g.tot&&g.tot.o,u:g.tot&&g.tot.u}}
-function kelly(p,o){const b=o-1,f=(p*o-1)/b;return f>0?Math.min(0.03,f/4):0}
-function stakeFor(p,o){const B=+S.bank||0;if(B>0){const f=kelly(p,o);if(f>0)return Math.max(10,Math.round(B*f/10)*10)}return +S.unit||500}
-function toast(t){let e=$('toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.textContent=t;e.className='on';clearTimeout(e._t);e._t=setTimeout(()=>e.className='',2200)}
-function placeBet(g,side){const[o,bk]=best(g,side==='a'?0:1),p=model(g.h,g.a,g),ps=side==='a'?1-p:p,st=stakeFor(ps,o);S.bets.unshift({d:today(),n:'П '+TM[side==='a'?g.a:g.h].n+' ('+g.a+' @ '+g.h+')',o,bk,s:st,r:'p',g:{a:g.a,h:g.h,s:side}});drawDiary();save();toast('Записано: '+TM[side==='a'?g.a:g.h].n+', '+f2(o)+' ('+bk+'), '+rub(st))}
-function winner(a,h,from){const L=(D.history||[]).filter(r=>r.a===a&&r.h===h&&r.sh!=null&&r.d>=from);if(!L.length)return null;const r=L[L.length-1];return r.sh>r.sa?'h':'a'}
-function settle(){let ch=0;S.bets.forEach(b=>{if(b.r!=='p')return;const from=(()=>{const d=new Date(b.d);d.setDate(d.getDate()-1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
-if(b.g){const w=winner(b.g.a,b.g.h,from);if(w){b.r=w===b.g.s?'w':'l';ch=1}}
-else if(b.legs&&b.legs.every(l=>l.a)){const R=b.legs.map(l=>{const w=winner(l.a,l.h,from);return w?w===l.s:null});if(R.includes(false)){b.r='l';ch=1}else if(R.every(x=>x===true)){b.r='w';ch=1}}});if(ch)save()}
-function best(g,k){let v=0,b='';for(const[bk,o]of Object.entries(g.odds||{}))if(o&&o[k]>v){v=o[k];b=bk}return[v,b]}
-function drawValue(){
-$('vNote').textContent=(D.slate?D.slate+'. ':'')+(D.updated?'Обновлено '+D.updated+'. ':'')+(D.note||'');
-if(!D.games.length){$('vRows').innerHTML='<tr><td colspan="9" class="mute">Матчей пока нет: данные появятся после ежедневного обновления.</td></tr>';return}
-$('vRows').innerHTML=D.games.map((g,i)=>{if(!TM[g.a]||!TM[g.h])return'';const p=model(g.h,g.a,g),pa=1-p;const[oa,ba]=best(g,0),[oh,bh]=best(g,1);
-const L=Object.values(g.odds||{});const ia=L.reduce((s,o)=>s+1/o[0],0)/L.length,ih=L.reduce((s,o)=>s+1/o[1],0)/L.length,mk=ia/(ia+ih);
-const ea=pa*oa-1,eh=p*oh-1,ed=v=>`<span class="edge ${v>0.03?'pos':'neg'}">${v>0?'+':''}${Math.round(v*100)}%</span>`;
-const det=open===i?`<tr class="det"><td colspan="9"><div class="bt">${(D.books.length?D.books:Object.keys(g.odds)).map(b=>{const o=g.odds[b];return `<div><b>${esc(b)}</b><br>${o?`<span class="${o[0]===oa?'best':''}">${f2(o[0])}</span> / <span class="${o[1]===oh?'best':''}">${f2(o[1])}</span>`:'<span class="mute">нет линии</span>'}</div>`}).join('')}</div></td></tr>`:'';
-return `<tr><td><b>${esc(TM[g.a].n)}</b> @ <b>${esc(TM[g.h].n)}</b>${g.hb?' <span class="mute">(хозяева 2-й день)</span>':''}${g.ab?' <span class="mute">(гости 2-й день)</span>':''}<div class="bk">${L.length} из 10 контор</div></td><td>${esc(g.t||'')}</td>
-<td><b>${f2(oa)}</b><div class="bk">${esc(ba)}</div></td><td><b>${f2(oh)}</b><div class="bk">${esc(bh)}</div></td>
-<td>${pct(pa)} / ${pct(p)}</td><td>${pct(mk)} / ${pct(1-mk)}</td><td>${ed(ea)} / ${ed(eh)}${(ea>0.03||eh>0.03)&&(+S.bank>0)?`<div class="bk">ставка ${rub(ea>eh?stakeFor(pa,oa):stakeFor(p,oh))}</div>`:''}</td><td>${(()=>{const t=totInfo(g);if(!t)return'—';const eo=t.o?t.po*t.o[0]-1:null,eu=t.u?(1-t.po)*t.u[0]-1:null;return `≈${t.l.toFixed(1)}<div class="bk">больше ${t.line}: ${pct(t.po)}${t.o?` · Б ${f2(t.o[0])} ${esc(t.o[1])} ${ed(eo)}`:''}${t.u?` · М ${f2(t.u[0])} ${esc(t.u[1])} ${ed(eu)}`:''}</div>`})()}</td>
-<td><div style="display:flex;flex-wrap:wrap;gap:6px"><button class="addleg pri" data-i="${i}" data-s="ba">Поставил на ${esc(g.a)}</button><button class="addleg pri" data-i="${i}" data-s="bh">Поставил на ${esc(g.h)}</button><button class="addleg" data-i="${i}" data-s="a">+ ${esc(g.a)} в экспресс</button><button class="addleg" data-i="${i}" data-s="h">+ ${esc(g.h)} в экспресс</button><button class="addleg" data-i="${i}" data-s="d">${open===i?'Скрыть':'Все конторы'}</button></div></td></tr>${det}`}).join('')}
+function drawLines(){$('lNote').textContent=D.updated?`Линии на ${D.updated}. ${D.note||''}`:'Нет данных о линиях.';
+$('lRows').innerHTML=V.games.map((g,i)=>{const m=mkFor(g);if(!m)return `<tr><td>${esc(N(g.a))} @ ${esc(N(g.h))}</td><td colspan="6" class="mute">нет линий</td></tr>`;const[oa,ba]=best(m,0),[oh,bh]=best(m,1),d=g.v3.ph-m.mk;
+return `<tr><td><b>${esc(N(g.a))}</b> @ <b>${esc(N(g.h))}</b><div class="bk">${msk(g.start)} МСК · ${Object.keys(m.odds||{}).length} контор</div></td><td>${f2(oa)}<div class="bk">${esc(ba)}</div></td><td>${f2(oh)}<div class="bk">${esc(bh)}</div></td><td>${pct(1-m.mk)} / ${pct(m.mk)}</td><td>${pct(1-g.v3.ph)} / ${pct(g.v3.ph)}</td><td>${(d>0?'+':'')+Math.round(d*100)} п.п.</td><td><div class="row" style="gap:6px"><button class="del" data-i="${i}" data-s="ba">Поставил на ${esc(g.a)}</button><button class="del" data-i="${i}" data-s="bh">Поставил на ${esc(g.h)}</button><button class="del" data-i="${i}" data-s="a">+ ${esc(g.a)} в экспресс</button><button class="del" data-i="${i}" data-s="h">+ ${esc(g.h)} в экспресс</button></div></td></tr>`}).join('')||'<tr><td colspan="7" class="mute">Нет матчей.</td></tr>'}
 
 function drawParlay(){const L=S.legs;$('xStake').value=S.stake;$('xEmpty').style.display=L.length?'none':'block';
-$('xLegs').innerHTML=L.map((l,i)=>`<div class="leg"><b>${esc(l.n)}</b><span>коэф. ${f2(l.o)} · шанс ${pct(l.p)}</span><button class="del" data-x="${i}" aria-label="Убрать исход">Убрать</button></div>`).join('');
-if(!L.length){['xOdd','xP','xEv','xWin'].forEach(i=>$(i).textContent='—');return}
-const o=L.reduce((a,l)=>a*l.o,1),p=L.reduce((a,l)=>a*l.p,1),ev=(p*o-1)*100;
-$('xOdd').textContent=f2(o);$('xP').textContent=pct(p);$('xEv').textContent=(ev>0?'+':'')+Math.round(ev)+' ₽';$('xEv').style.color=ev>0?'var(--good)':'var(--red)';$('xWin').textContent=rub(o*(+S.stake||0))}
+$('xLegs').innerHTML=L.map((l,i)=>`<div class="leg"><b>${esc(l.n)}</b><span>коэф. ${f2(l.o)} · шанс ${pct(l.p)}</span><button class="del" data-x="${i}">Убрать</button></div>`).join('');
+if(!L.length){['xOdd','xP','xWin'].forEach(i=>$(i).textContent='—');return}const o=L.reduce((a,l)=>a*l.o,1),p=L.reduce((a,l)=>a*l.p,1);$('xOdd').textContent=f2(o);$('xP').textContent=pct(p);$('xWin').textContent=rub(o*(+S.stake||0))}
 
 const RES={p:'Ждём',w:'Выигрыш',l:'Проигрыш',v:'Возврат'};
-function drawDiary(){settle();const B=S.bets;$('dUnit').value=S.unit||500;$('dBank').value=S.bank||'';if(!$('dDate').value)$('dDate').value=today();
+function winnerById(id){const r=V.results?.[id];return r?(r.sh>r.sa?'h':'a'):null}
+function settle(){let ch=0;S.bets.forEach(b=>{if(b.r!=='p')return;if(b.g?.id){const w=winnerById(b.g.id);if(w){b.r=w===b.g.s?'w':'l';ch=1}}else if(b.legs&&b.legs.every(l=>l.id)){const R=b.legs.map(l=>{const w=winnerById(l.id);return w?w===l.s:null});if(R.includes(false)){b.r='l';ch=1}else if(R.every(x=>x===true)){b.r='w';ch=1}}else if(b.g){const h=(D.history||[]).filter(r=>r.a===b.g.a&&r.h===b.g.h&&r.sh!=null&&r.d>=b.d.slice(0,8)+'01');if(h.length){const r=h[h.length-1];b.r=(r.sh>r.sa?'h':'a')===b.g.s?'w':'l';ch=1}}});if(ch)save()}
+function drawDiary(){settle();const B=S.bets;$('dUnit').value=S.unit||500;if(!$('dDate').value)$('dDate').value=today();
 const done=B.filter(b=>b.r!=='p'),st=done.reduce((a,b)=>a+b.s,0),pr=done.reduce((a,b)=>a+(b.r==='w'?b.s*(b.o-1):b.r==='l'?-b.s:0),0),wn=done.filter(b=>b.r==='w').length,dec=done.filter(b=>b.r!=='v').length;
-$('dStats').innerHTML=[[B.length,'ставок всего'],[rub(st),'рассчитано'],[(pr>0?'+':'')+rub(pr),'прибыль'],[st?(pr>0?'+':'')+Math.round(pr/st*100)+'%':'—','ROI'],[dec?pct(wn/dec):'—','выигранных']].map(([v,l],i)=>`<div><div class="num" style="${i===2&&pr?`color:var(${pr>0?'--good':'--red'})`:''}">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
-$('dList').innerHTML=B.length?`<div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Ставка</th><th>Коэф.</th><th>Сумма</th><th>Итог</th><th></th></tr></thead><tbody>${B.map((b,i)=>`<tr><td>${esc(b.d)}</td><td>${esc(b.n)}</td><td>${f2(b.o)}${b.bk?`<div class="bk">${esc(b.bk)}</div>`:''}</td><td>${rub(b.s)}</td><td><select data-r="${i}" aria-label="Итог ставки">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${k===b.r?' selected':''}>${v}</option>`).join('')}</select></td><td><button class="del" data-d="${i}" aria-label="Удалить ставку">Удалить</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>Пока пусто.</b><p class="mute" style="margin:6px 0 0">Нажмите «Поставил» у матча на вкладке «Выгодные ставки» или «Прогноз матча» — ставка появится здесь, а результат проставится сам.</p></div>'}
+$('dStats').innerHTML=[[B.length,'ставок'],[rub(st),'рассчитано'],[(pr>0?'+':'')+rub(pr),'итог'],[st?(pr>0?'+':'')+Math.round(pr/st*100)+'%':'—','ROI'],[dec?pct(wn/dec):'—','выигранных']].map(([v,l])=>`<div><div class="num">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
+$('dList').innerHTML=B.length?`<div class="scroll"><table class="stack"><thead><tr><th>Дата</th><th>Ставка</th><th>Коэф.</th><th>Сумма</th><th>Итог</th><th></th></tr></thead><tbody>${B.map((b,i)=>`<tr><td>${esc(b.d)}</td><td>${esc(b.n)}</td><td>${f2(b.o)}${b.bk?`<div class="bk">${esc(b.bk)}</div>`:''}</td><td>${rub(b.s)}</td><td><select data-r="${i}" aria-label="Итог">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${k===b.r?' selected':''}>${v}</option>`).join('')}</select></td><td><button class="del" data-d="${i}">Удалить</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>Пока пусто.</b><p class="mute" style="margin:6px 0 0">Нажмите «Поставил» у матча на вкладке «Линии (справка)».</p></div>'}
 
-function drawReport(){const Hs=(D.history||[]).filter(r=>TM[r.a]&&TM[r.h]),done=Hs.filter(r=>r.sh!=null&&r.sa!=null),n=done.length;
-const fav=r=>r.pm>=.5?'h':'a',win=r=>r.sh>r.sa?'h':'a',hit=r=>fav(r)===win(r),mhit=r=>(r.mk>=.5?'h':'a')===win(r);
-const hm=done.filter(hit).length,mm=done.filter(mhit).length;
-const br=(k)=>n?done.reduce((s,r)=>s+(r[k]-(win(r)==='h'?1:0))**2,0)/n:0;
-const val=done.filter(r=>{const ea=(1-r.pm)*r.oa-1,eh=r.pm*r.oh-1;return Math.max(ea,eh)>0.03});
-const prof=val.reduce((s,r)=>{const side=((1-r.pm)*r.oa-1)>(r.pm*r.oh-1)?'a':'h',o=side==='a'?r.oa:r.oh;return s+(win(r)===side?o-1:-1)},0);
-$('rKpi').innerHTML=[[n?pct(hm/n):'—','угадано моделью',`${hm} из ${n}`],[n?pct(mm/n):'—','угадывает фаворит рынка','для сравнения'],[n?br('pm').toFixed(3):'—','ошибка модели (Brier)','меньше — лучше; рынок: '+(n?br('mk').toFixed(3):'—')],[val.length?(prof>0?'+':'')+Math.round(prof/val.length*100)+'%':'—','доход ставок с перевесом >3%',`${val.length} ставок по 1 ед., лучший коэф.`],[Hs.length-n,'ждут результата','']].map(([v,l,x],i)=>`<div><div class="num" style="${i===0&&n?`color:var(${hm/n>=mm/n?'--good':'--red'})`:''}">${esc(v)}</div><div>${l}</div><div class="mute">${esc(x)}</div></div>`).join('');
-const B=[[.5,.55],[.55,.6],[.6,.65],[.65,.7],[.7,1.01]];
-$('rCal').innerHTML=B.map(([lo,hi])=>{const g=done.filter(r=>{const p=Math.max(r.pm,1-r.pm);return p>=lo&&p<hi});if(!g.length)return `<div class="r"><span>${Math.round(lo*100)}–${hi>1?'100':Math.round(hi*100)}%</span><div class="t"></div><span class="mute">нет игр</span></div>`;
-const exp=g.reduce((s,r)=>s+Math.max(r.pm,1-r.pm),0)/g.length,act=g.filter(hit).length/g.length;
-return `<div class="r"><span>${Math.round(lo*100)}–${hi>1?'100':Math.round(hi*100)}%</span><div class="t"><i style="width:${act*100}%"></i><b style="left:${exp*100}%"></b></div><span>${pct(act)} · ${g.length} игр</span></div>`}).join('');
-$('rRows').innerHTML=Hs.slice().reverse().map(r=>{const f=fav(r),F=TM[f==='h'?r.h:r.a],p=Math.max(r.pm,1-r.pm),d=r.sh!=null;
-return `<tr><td>${esc(r.d)}</td><td>${esc(TM[r.a].n)} @ ${esc(TM[r.h].n)}</td><td>${esc(F.n)}, ${pct(p)}</td><td>${pct(r.mk>=.5?r.mk:1-r.mk)} за ${esc(TM[r.mk>=.5?r.h:r.a].n)}</td><td>${d?r.sa+':'+r.sh:'—'}</td><td>${d?(hit(r)?'<span class="ok">✓ угадан</span>':'<span class="no">✗ мимо</span>'):'<span class="mute">ждём</span>'}</td></tr>`}).join('')||'<tr><td colspan="6" class="mute">Пока нет прогнозов.</td></tr>';
-const ST=[['Все фавориты модели','--red',r=>{const side=r.pm>=.5?'h':'a';return[side,side==='h'?r.oh:r.oa]}],['Только перевес > 3%','--good',r=>{const ea=(1-r.pm)*r.oa-1,eh=r.pm*r.oh-1;if(Math.max(ea,eh)<=0.03)return null;return ea>eh?['a',r.oa]:['h',r.oh]}],['Все фавориты рынка','--blue',r=>{const side=r.mk>=.5?'h':'a';return[side,side==='h'?r.oh:r.oa]}]];
-const srt=done.slice().sort((x,y)=>x.d<y.d?-1:1);
-const series=ST.map(([nm,c,f])=>{let acc=0,cnt=0;const pts=[0];srt.forEach(r=>{const b=f(r);if(b){cnt++;acc+=win(r)===b[0]?b[1]-1:-1}pts.push(acc)});return{nm,c,pts,acc,cnt}});
-$('rLeg').innerHTML=series.map(x=>`<span><b style="color:var(${x.c})">●</b> ${esc(x.nm)}: <b>${x.acc>0?'+':''}${x.acc.toFixed(2)} ед.</b> <span class="mute">(${x.cnt} ставок${x.cnt?', ROI '+(x.acc>0?'+':'')+Math.round(x.acc/x.cnt*100)+'%':''})</span></span>`).join('');
-const svg=$('rChart'),W=svg.clientWidth||600,Hh=220,all=series.flatMap(x=>x.pts),mx=Math.max(1,...all),mn=Math.min(-1,...all),N=Math.max(1,srt.length),X=i=>36+i*(W-46)/N,Y=v=>10+(mx-v)*(Hh-30)/(mx-mn);
-svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);svg.innerHTML=`<line x1="36" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--mute)" stroke-dasharray="4 4"/><text x="30" y="${Y(0)+4}" text-anchor="end" font-size="12" fill="var(--mute)">0</text><text x="30" y="${Y(mx)+10}" text-anchor="end" font-size="12" fill="var(--mute)">+${mx.toFixed(1)}</text><text x="30" y="${Y(mn)}" text-anchor="end" font-size="12" fill="var(--mute)">${mn.toFixed(1)}</text>`+series.map(x=>`<polyline fill="none" stroke="var(${x.c})" stroke-width="3" points="${x.pts.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`).join('')+(n?'':`<text x="${W/2}" y="${Hh/2}" text-anchor="middle" fill="var(--mute)">Появится после первых сыгранных матчей</text>`);
-const T2=done.filter(r=>r.tl!=null&&r.po!=null),th=T2.filter(r=>((r.sa+r.sh)>r.tl)===(r.po>=.5)).length;
-$('rTot').innerHTML=`<h3 class="num" style="font-size:22px;margin:0">Тоталы</h3><p style="margin:4px 0 0">${T2.length?`Модель угадала больше/меньше в <b>${th} из ${T2.length}</b> матчей (${pct(th/T2.length)}).`:'<span class="mute">Статистика по тоталам начнёт копиться со следующих матчей.</span>'}</p>`;
-$('rNote').textContent=n<100?`Пока сыграно ${n} матчей — по такому числу ничего нельзя сказать: точность «прыгает» на ±15–20%. Выводы имеют смысл после 150–200 матчей. Для ориентира: в НХЛ даже букмекеры угадывают победителя примерно в 58–60% матчей, так что 60% на дистанции — отличный результат, а 70% не бывает.`:'Выборка уже приличная. В НХЛ 58–60% угаданных победителей — уровень букмекеров.'}
-function tab(){const t=(location.hash.slice(1)||'match');const ok=['match','value','parlay','diary','report'].includes(t)?t:'match';
-document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===ok));
-document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
-function all(){drawMatch();drawValue();drawParlay();drawDiary();drawReport();save()}
+const EPS=1e-12;
+function mets(rows,key){const r=rows.filter(x=>x[key]!=null);if(!r.length)return null;let acc=0,br=0,ll=0;r.forEach(x=>{const p=x[key],y=x.yh;acc+=(p>=.5)===(y===1);br+=(p-y)**2;ll+=-(y*Math.log(p+EPS)+(1-y)*Math.log(1-p+EPS))});return{n:r.length,acc:acc/r.length,br:br/r.length,ll:ll/r.length}}
+function journal(){return SN.map(s=>{const r=V.results?.[s.gameId];return Object.assign({},s,r?{sa:r.sa,sh:r.sh,t:r.t,yh:r.sh>r.sa?1:0}:{})})}
+function drawCheck(){const B=V.backtest;if(B){$('btNote').textContent=`Прогноз каждого игрового дня строился только по матчам до него. Параметры подобраны на ноябре, тест — нетронутые ${B.n} матчей ${B.period[0]} — ${B.period[1]}. Результат одного месяца — это ещё не доказательство: разница между моделями в пределах погрешности.`;
+const M=B.models;$('bt').innerHTML=`<thead><tr><th>Модель</th><th>Угадано</th><th>Brier ↓</th><th>Log loss ↓</th></tr></thead><tbody>${Object.entries(M).map(([k,v])=>`<tr><td>${esc(k)}${k==='Новая v3'?' <span class="tag ok">основная</span>':''}${k.includes('отдых')?' <span class="tag">эксперимент</span>':''}</td><td>${pct(v.acc)}</td><td>${v.brier.toFixed(4)}</td><td>${v.logloss.toFixed(4)}</td></tr>`).join('')}</tbody>`;
+const d=B.ll_diff_v3_minus_old;$('bt60').innerHTML=`60 минут, три исхода: v3 Brier ${B.m60['Новая v3'][0].toFixed(3)} против ${B.m60['База'][0].toFixed(3)} у базовой. Ошибка тотала (MAE) ${B.mae_total.toFixed(2)} шайбы против ${B.mae_total_base.toFixed(2)} у константы 6.1 — <b>тотал модель пока не угадывает лучше среднего</b>. Самый вероятный счёт основного времени совпал в ${pct(B.exact_score)} матчей. Разница log loss v3 и простой модели очков: ${d[0]>0?'+':''}${d[0].toFixed(4)} (95% интервал ${d[1].toFixed(3)}…${d[2].toFixed(3)}) — статистически неразличимы.`;
+$('btCal').innerHTML=B.calibration.map(([lo,hi,n,e,a])=>`<div class="r"><span>${Math.round(lo*100)}–${hi>1?100:Math.round(hi*100)}%</span><div class="t"><i style="width:${a*100}%"></i><b style="left:${e*100}%"></b></div><span>${pct(a)} · ${n} игр</span></div>`).join('')+'<p class="bk" style="margin:0">Красная полоса — как часто фаворит модели побеждал, чёрная черта — сколько модель обещала.</p>'}
+const J=journal(),done=J.filter(x=>x.yh!=null);
+const mv=mets(done,'ph'),mm=mets(done,'market_ph');
+$('lvKpi').innerHTML=[[J.length,'прогнозов в журнале'],[done.length,'с итоговым счётом'],[mv?pct(mv.acc):'—','угадано v3'],[mv?mv.br.toFixed(3):'—','Brier v3']].map(([v,l])=>`<div><div class="num">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
+const same=done.filter(x=>x.market_ph!=null&&x.old_pts_ph!=null&&x.shadow_rest_ph!=null);
+$('lvCmp').innerHTML=`<thead><tr><th>На одних и тех же ${same.length} матчах</th><th>Угадано</th><th>Brier ↓</th><th>Log loss ↓</th></tr></thead><tbody>${[['v3','ph'],['v3 + отдых (эксперимент)','shadow_rest_ph'],['Простая модель очков','old_pts_ph'],['Рынок (справка)','market_ph']].map(([n,k])=>{const x=mets(same,k);return `<tr><td>${n}</td><td>${x?pct(x.acc):'—'}</td><td>${x?x.br.toFixed(3):'—'}</td><td>${x?x.ll.toFixed(3):'—'}</td></tr>`}).join('')}</tbody>`;
+$('lvRows').innerHTML=J.slice().reverse().map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(N(x.a))} @ ${esc(N(x.h))}<div class="bk">${esc(x.gameId)} · ${esc(x.model)} · ${esc(msk(x.asOfUtc))}</div></td><td>${pct(x.ph)}</td><td>${x.market_ph==null?'—':pct(x.market_ph)}</td><td>${x.yh==null?'—':x.sa+':'+x.sh+(x.t==='O'?' ОТ':x.t==='S'?' Б':'')}</td><td>${x.yh==null?'<span class="mute">ждём</span>':((x.ph>=.5)===(x.yh===1)?'<span class="ok">✓</span>':'<span class="no">✗</span>')}</td></tr>`).join('')||'<tr><td colspan="6" class="mute">Журнал пуст.</td></tr>';
+const csv=toCsv(J);$('dlCsv').href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+const H=(D.history||[]).filter(r=>r.sh!=null),hit=H.filter(r=>(r.pm>=.5)===(r.sh>r.sa)).length;$('oldNote').textContent=H.length?`Прежняя модель (веса подбирались под линию букмекеров) успела дать ${H.length} прогнозов с итогом: угадано ${hit}. Эта история сохранена без изменений и с новой моделью не смешивается.`:'Нет данных.'}
+function toCsv(J){const cols=['gameId','date','a','h','model','asOfUtc','trainThrough','ph','p60','over55','over65','shadow_rest_ph','old_pts_ph','market_ph','sa','sh','t'];return cols.join(',')+'\n'+J.map(x=>cols.map(c=>{const v=x[c];return v==null?'':Array.isArray(v)?'"'+v.join(';')+'"':String(v).includes(',')?'"'+v+'"':v}).join(',')).join('\n')}
 
+function tab(){const t=location.hash.slice(1)||'match',ok=['match','lines','parlay','diary','check'].includes(t)?t:'match';document.querySelectorAll('section[data-tab]').forEach(s=>s.classList.toggle('on',s.dataset.tab===ok));document.querySelectorAll('nav a').forEach(a=>{if(a.getAttribute('href')==='#'+ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+function placeBet(g,side){const m=mkFor(g),[o,bk]=best(m,side==='a'?0:1);if(!o){toast('Нет линий для этого матча');return}S.bets.unshift({d:today(),n:'П '+N(side==='a'?g.a:g.h)+' ('+g.a+' @ '+g.h+')',o,bk,s:+S.unit||500,r:'p',g:{id:g.id,a:g.a,h:g.h,s:side}});save();drawDiary();toast('Записано: '+N(side==='a'?g.a:g.h)+', '+f2(o))}
 function bind(){
-const mm=e=>{if(e&&(e.target.id==='mA'||e.target.id==='mH')){const g=D.games.find(g=>g.a===$('mA').value&&g.h===$('mH').value);$('mAb').checked=!!(g&&g.ab);$('mHb').checked=!!(g&&g.hb)}Object.assign(S.match,{a:$('mA').value,h:$('mH').value,ab:$('mAb').checked,hb:$('mHb').checked,ag:$('mAg').checked,hg:$('mHg').checked});drawMatch();save()};
-['mA','mH','mAb','mHb','mAg','mHg'].forEach(i=>$(i).addEventListener('input',mm));
-$('vRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,g=D.games[i];
-if(b.dataset.s==='d'){open=open===i?-1:i;drawValue();return}
-if(b.dataset.s==='ba'||b.dataset.s==='bh'){placeBet(g,b.dataset.s==='ba'?'a':'h');b.textContent='✓ записано';return}
-const p=model(g.h,g.a,g),a=b.dataset.s==='a',[o,bk]=best(g,a?0:1);S.legs.push({n:'П '+TM[a?g.a:g.h].n+' ('+g.a+' @ '+g.h+', '+bk+')',o,p:a?1-p:p,a:g.a,h:g.h,s:a?'a':'h'});drawParlay();save();b.textContent='✓ добавлено'});
-$('xLegs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){S.legs.splice(b.dataset.x,1);drawParlay();save()}});
-$('xStake').addEventListener('input',()=>{S.stake=+$('xStake').value||0;drawParlay();save()});
-$('xClr').addEventListener('click',()=>{S.legs=[];drawParlay();save()});
-$('lAdd').addEventListener('click',()=>{const n=$('lN').value.trim(),o=parseFloat($('lO').value),p=parseFloat($('lP').value);if(!n||!(o>1)||!(p>0&&p<100))return;S.legs.push({n,o,p:p/100});$('lN').value=$('lO').value=$('lP').value='';drawParlay();save()});
-$('xLog').addEventListener('click',()=>{if(!S.legs.length)return;const o=S.legs.reduce((a,l)=>a*l.o,1);S.bets.unshift({d:today(),n:S.legs.length>1?'Экспресс: '+S.legs.map(l=>l.n.split(' (')[0]).join(' + '):S.legs[0].n,o:+o.toFixed(2),s:+S.stake||0,r:'p',legs:S.legs.map(l=>({a:l.a,h:l.h,s:l.s}))});toast('Экспресс записан в дневник');drawDiary();save();location.hash='diary'});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;drawMatch()}});
+const o=Object.keys(NM).map(c=>`<option value="${c}">${esc(N(c))}</option>`).join('');$('xA').innerHTML=o;$('xH').innerHTML=o;$('xA').value='TOR';$('xH').value='MTL';['xA','xH'].forEach(i=>$(i).addEventListener('input',drawX));
+$('lRows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=V.games[+b.dataset.i],s=b.dataset.s;if(s==='ba'||s==='bh'){placeBet(g,s==='ba'?'a':'h');b.textContent='✓ записано';return}const a=s==='a',m=mkFor(g),[od,bk]=best(m,a?0:1);if(!od){toast('Нет линий');return}S.legs.push({n:'П '+N(a?g.a:g.h)+' ('+g.a+' @ '+g.h+', '+bk+')',o:od,p:a?1-g.v3.ph:g.v3.ph,id:g.id,s:a?'a':'h'});save();drawParlay();b.textContent='✓ в экспрессе'});
+$('xLegs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(b){S.legs.splice(+b.dataset.x,1);save();drawParlay()}});
+$('xStake').addEventListener('input',()=>{S.stake=+$('xStake').value||0;save();drawParlay()});$('xClr').addEventListener('click',()=>{S.legs=[];save();drawParlay()});
+$('xLog').addEventListener('click',()=>{if(!S.legs.length)return;const o=S.legs.reduce((a,l)=>a*l.o,1);S.bets.unshift({d:today(),n:S.legs.length>1?'Экспресс: '+S.legs.map(l=>l.n.split(' (')[0]).join(' + '):S.legs[0].n,o:+o.toFixed(2),s:+S.stake||0,r:'p',legs:S.legs.map(l=>({id:l.id,s:l.s}))});save();drawDiary();toast('Экспресс записан');location.hash='diary'});
 $('dUnit').addEventListener('input',()=>{S.unit=+$('dUnit').value||0;save()});
-$('dBank').addEventListener('input',()=>{S.bank=+$('dBank').value||0;save();drawValue()});
-$('dExp').addEventListener('click',async()=>{const t='NHLDIARY:'+btoa(unescape(encodeURIComponent(JSON.stringify(S.bets))));$('dImp').value=t;try{await navigator.clipboard.writeText(t);$('dExpMsg').textContent='Скопировано ('+S.bets.length+' ставок). Вставьте на другом устройстве.'}catch(e){$('dExpMsg').textContent='Не удалось скопировать автоматически — выделите текст в поле ниже и скопируйте.'}});
-$('dImpGo').addEventListener('click',()=>{let t=$('dImp').value.trim();try{if(!t.startsWith('NHLDIARY:'))throw 0;const L=JSON.parse(decodeURIComponent(escape(atob(t.slice(9)))));if(!Array.isArray(L))throw 0;const key=b=>[b.d,b.n,b.o,b.s].join('|'),have=new Set(S.bets.map(key));let n=0;L.forEach(b=>{if(b&&b.n&&b.o>1&&b.s>0&&!have.has(key(b))){S.bets.push({d:String(b.d||today()),n:String(b.n),o:+b.o,s:+b.s,r:['p','w','l','v'].includes(b.r)?b.r:'p',bk:b.bk?String(b.bk):undefined,g:b.g,legs:b.legs});n++}});S.bets.sort((x,y)=>x.d<y.d?1:-1);drawDiary();save();$('dImpMsg').textContent='Добавлено ставок: '+n;$('dImp').value=''}catch(e){$('dImpMsg').textContent='Это не похоже на скопированный дневник.'}});
-$('dForm').addEventListener('submit',e=>{e.preventDefault();const o=parseFloat($('dOdd').value),s=parseFloat($('dStake').value),n=$('dDesc').value.trim();if(!n||!(o>1)||!(s>0))return;S.bets.unshift({d:$('dDate').value||today(),n,o,s,r:'p'});$('dDesc').value=$('dOdd').value=$('dStake').value='';drawDiary();save()});
-$('dList').addEventListener('change',e=>{const t=e.target;if(t.dataset.r){S.bets[t.dataset.r].r=t.value;drawDiary();save()}});
-$('dList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){S.bets.splice(b.dataset.d,1);drawDiary();save()}});
-addEventListener('hashchange',()=>{tab();if(location.hash==='#report')drawReport()});
-const rro=new ResizeObserver(()=>{if(location.hash==='#report')drawReport()});rro.observe($('rChart'));
-$('mBet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;placeBet(D.games[+b.dataset.i],b.dataset.s);b.textContent='✓ записано в дневник'});
-$('motd').addEventListener('click',e=>{if(e.target.id==='motdGo'){setMotd();drawMatch();save()}});
-addEventListener('claude:export',e=>e.detail.setRows('#dList',S.bets.map(b=>({'Дата':b.d,'Ставка':b.n,'Коэф.':f2(b.o),'Сумма':b.s,'Итог':RES[b.r]}))));
+$('dForm').addEventListener('submit',e=>{e.preventDefault();const o=parseFloat($('dOdd').value),s=parseFloat($('dStake').value),n=$('dDesc').value.trim();if(!n||!(o>1)||!(s>0))return;S.bets.unshift({d:$('dDate').value||today(),n,o,s,r:'p'});$('dDesc').value=$('dOdd').value=$('dStake').value='';save();drawDiary()});
+$('dList').addEventListener('change',e=>{const t=e.target;if(t.dataset.r){S.bets[+t.dataset.r].r=t.value;save();drawDiary()}});
+$('dList').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(b){S.bets.splice(+b.dataset.d,1);save();drawDiary()}});
+$('dExp').addEventListener('click',async()=>{const t='NHLDIARY:'+btoa(unescape(encodeURIComponent(JSON.stringify(S.bets))));$('dImp').value=t;try{await navigator.clipboard.writeText(t);$('dExpMsg').textContent='Скопировано: '+S.bets.length+' ставок.'}catch(e){$('dExpMsg').textContent='Скопируйте текст из поля ниже.'}});
+$('dImpGo').addEventListener('click',()=>{const t=$('dImp').value.trim();try{if(!t.startsWith('NHLDIARY:'))throw 0;const L=JSON.parse(decodeURIComponent(escape(atob(t.slice(9)))));if(!Array.isArray(L))throw 0;const key=b=>[b.d,b.n,b.o,b.s].join('|'),have=new Set(S.bets.map(key));let n=0;L.forEach(b=>{if(b&&b.n&&b.o>1&&b.s>0&&!have.has(key(b))){S.bets.push({d:String(b.d||today()),n:String(b.n),o:+b.o,s:+b.s,r:['p','w','l','v'].includes(b.r)?b.r:'p',bk:b.bk?String(b.bk):undefined,g:b.g,legs:b.legs});n++}});S.bets.sort((x,y)=>x.d<y.d?1:-1);save();drawDiary();$('dImpMsg').textContent='Добавлено: '+n;$('dImp').value=''}catch(e){$('dImpMsg').textContent='Это не похоже на скопированный дневник.'}});
+const cp=async(t,msg)=>{try{await navigator.clipboard.writeText(t);$('expMsg').textContent=msg}catch(e){$('expMsg').textContent='Не удалось скопировать'}};
+$('expCsv').addEventListener('click',()=>cp(toCsv(journal()),'CSV скопирован'));$('expJson').addEventListener('click',()=>cp(JSON.stringify(journal(),null,1),'JSON скопирован'));
+addEventListener('hashchange',tab);
+addEventListener('claude:export',e=>e.detail.setRows('#lvRows',journal().map(x=>({'Дата':x.date,'Матч':x.a+' @ '+x.h,'ID':x.gameId,'v3 за хозяев':pct(x.ph),'Рынок':x.market_ph==null?'':pct(x.market_ph),'Счёт':x.yh==null?'':x.sa+':'+x.sh}))));
 }
-async function start(d){load(d);try{const r=await fetch('data.json',{cache:'no-store'});if(r.ok){const j=await r.json();D=Object.assign(D,j);if(j.teams)setTeams(j.teams)}}catch(e){}
-$('upd').textContent=D.updated?'Данные: '+D.updated+' · лучшие линии 10 контор':'Нет свежих данных: показана таблица на 22 декабря';
-rate();if(D.games.length&&S.motdFor!==D.updated)setMotd();fillOpts();bind();tab();all();window.claude?.hot?.snapshot?.(()=>S)}
+async function getJ(u){try{const r=await fetch(u,{cache:'no-store'});if(r.ok)return await r.json()}catch(e){}return null}
+async function start(d){load(d);const[v,dd,sn]=await Promise.all([getJ('v3.json'),getJ('data.json'),getJ('snapshots.json')]);if(v)V=v;if(dd)D=dd;if(Array.isArray(sn))SN=sn;
+$('upd').textContent=V.asOfUtc?`Модель ${V.model}: прогноз ${msk(V.asOfUtc)} МСК, данные по ${V.trainThrough} (${V.trainGames} матчей) · линии: ${D.updated||'нет данных'}`:'Нет данных модели';
+bind();tab();drawMatch();drawX();drawLines();drawParlay();drawDiary();drawCheck();window.claude?.hot?.snapshot?.(()=>S)}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
