@@ -108,6 +108,7 @@ h3{font-size:22px;margin-bottom:8px}
  <h2 style="font-size:clamp(30px,4.5vw,42px)">История прогнозов</h2>
  <p class="mute" id="hNote"></p>
  <div class="kpi" id="hKpi"></div>
+ <div class="panel" style="margin-top:14px"><h3>Моя статистика: угадал / не угадал</h3><div class="scroll"><table id="hStat"></table></div><div class="cal" id="hWeeks" style="margin-top:12px"></div></div>
  <div class="row hf" id="hF" role="group" aria-label="Фильтр" style="margin:14px 0"><button type="button" data-f="all" aria-pressed="true">Все</button><button type="button" data-f="live" aria-pressed="false">Только живые</button><button type="button" data-f="high" aria-pressed="false">🎯 Уверенные</button><button type="button" data-f="mid" aria-pressed="false">● Хорошие</button><button type="button" data-f="miss" aria-pressed="false">Промахи</button></div>
  <div id="hList"></div>
  <button type="button" id="hMore" style="margin-top:12px">Показать ещё дни</button>
@@ -229,6 +230,12 @@ function drawHist(){const all=histRows(),F={all:x=>1,live:x=>x.live,high:x=>x.ti
 const done=all.filter(x=>x.r),lv=done.filter(x=>x.live),hi=done.filter(x=>x.tier==='high'),sc=a=>a.length?`${a.filter(x=>x.ok).length} из ${a.length} (${pct(a.filter(x=>x.ok).length/a.length)})`:'—';
 $('hNote').textContent='Живые — прогнозы, сохранённые до начала матча (с 22 декабря). Остальное — проверка задним числом: прогноз на каждый день посчитан моделью v3.1 только по матчам, сыгранным до него. Фаворит — тот, кому модель давала больше 50%; итог с учётом ОТ и буллитов.';
 $('hKpi').innerHTML=[[sc(done),'угадано всего'],[sc(hi),'🎯 уверенные'],[sc(lv),'живые прогнозы'],[all.filter(x=>!x.r).length,'ждут результата']].map(([v,l])=>`<div><div class="num" style="font-size:24px">${esc(v)}</div><div class="mute">${l}</div></div>`).join('');
+const st=(a)=>{const w=a.filter(x=>x.ok).length,l=a.length-w;return a.length?`<td><b style="color:var(--good)">✓ ${w}</b></td><td><b style="color:var(--red)">✗ ${l}</b></td><td><b>${pct(w/a.length)}</b></td>`:'<td class="mute">—</td><td class="mute">—</td><td class="mute">—</td>'};
+const last=done.map(x=>x.d).sort().pop()||'',dd=n=>{const t=new Date(last+'T12:00:00');t.setDate(t.getDate()-n+1);return t.toISOString().slice(0,10)};
+const SR=[['Все матчи',done],['🎯 Уверенные (65%+)',hi],['● Хорошие (60–65%)',done.filter(x=>x.tier==='mid')],['Обычные (до 60%)',done.filter(x=>x.tier==='low')],['Последние 7 дней',done.filter(x=>x.d>=dd(7))],['Последние 30 дней',done.filter(x=>x.d>=dd(30))],['Живые (с 22 дек.)',lv],['🎯 живые',lv.filter(x=>x.tier==='high')]];
+$('hStat').innerHTML=`<thead><tr><th></th><th>Угадал</th><th>Не угадал</th><th>Точность</th></tr></thead><tbody>${SR.map(([n,a])=>`<tr><td>${n}</td>${st(a)}</tr>`).join('')}</tbody>`;
+const wk={};done.forEach(x=>{const t=new Date(x.d+'T12:00:00'),m=new Date(t);m.setDate(t.getDate()-((t.getDay()+6)%7));const k=m.toISOString().slice(0,10);(wk[k]=wk[k]||[]).push(x)});
+$('hWeeks').innerHTML='<div class="bk" style="margin-bottom:6px">По неделям (доля угаданных; черта — 50%)</div>'+Object.keys(wk).sort().reverse().slice(0,8).map(k=>{const a=wk[k],w=a.filter(x=>x.ok).length;return `<div class="r"><span>с ${new Date(k+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'short'})}</span><div class="t"><i style="width:${w/a.length*100}%"></i><b style="left:50%"></b></div><span>✓ ${w} · ✗ ${a.length-w}</span></div>`}).join('');
 const by={};rows.forEach(x=>(by[x.d]=by[x.d]||[]).push(x));const days=Object.keys(by).sort().reverse();
 const fd=d=>new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',weekday:'short'});
 $('hList').innerHTML=days.slice(0,HN).map(d=>{const g=by[d],f=g.filter(x=>x.r),k=f.filter(x=>x.ok).length;
